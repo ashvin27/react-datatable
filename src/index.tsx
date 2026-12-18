@@ -7,9 +7,53 @@
  */
 
 import React, { useState, useRef } from 'react';
-import _ from 'lodash';
 import TableHeader from './components/TableHeader';
 import TableFooter from './components/TableFooter';
+
+/**
+ * Ascending comparator replicating lodash's internal `compareAscending`
+ * (undefined/null/NaN are ordered after comparable values).
+ */
+function compareAscending(value: any, other: any): number {
+  if (value !== other) {
+    const valIsDefined = value !== undefined;
+    const valIsNull = value === null;
+    const valIsReflexive = value === value;
+    const othIsDefined = other !== undefined;
+    const othIsNull = other === null;
+    const othIsReflexive = other === other;
+    if (
+      (!othIsNull && value > other) ||
+      (valIsNull && othIsDefined && othIsReflexive) ||
+      (!valIsDefined && othIsReflexive) ||
+      !valIsReflexive
+    ) {
+      return 1;
+    }
+    if (
+      (!valIsNull && value < other) ||
+      (othIsNull && valIsDefined && valIsReflexive) ||
+      (!othIsDefined && valIsReflexive) ||
+      !othIsReflexive
+    ) {
+      return -1;
+    }
+  }
+  return 0;
+}
+
+/**
+ * Stable sort equivalent to lodash `_.orderBy(collection, iteratee, [order])`.
+ * Any order other than 'desc' sorts ascending.
+ */
+function orderBy<T>(collection: T[] | null | undefined, iteratee: (item: T) => unknown, order: string): T[] {
+  if (!collection) return [];
+  const multiplier = order === 'desc' ? -1 : 1;
+  return collection
+    .map((item, index) => ({ item, index, criteria: iteratee(item) }))
+    .sort((a, b) => compareAscending(a.criteria, b.criteria) * multiplier || a.index - b.index)
+    .map(entry => entry.item);
+}
 
 // Type definitions for props and state
 export interface Column {
@@ -74,7 +118,12 @@ export interface ReactDatatableProps {
   total_record?: number;
   loading?: boolean;
   tHeadClassName?: string;
-  extraButtons?: React.ReactNode;
+  extraButtons?: Array<{
+    className?: string;
+    title?: string;
+    children?: React.ReactNode;
+    onClick: (event: React.MouseEvent<HTMLButtonElement>) => void;
+  }>;
   onChange?: (tableData: any) => void;
   onPageChange?: (pageState: any) => void;
   onRowClicked?: (e: React.MouseEvent, record: any, rowIndex: number) => void;
@@ -274,6 +323,7 @@ const ReactDatatable = (props: ReactDatatableProps) => {
     const tableHtml = getExportHtml();
     let styleStr = `<style>table {width: 100%;font: 17px Calibri;}table, th, td {border: solid 1px #DDD; border-collapse: collapse;padding: 2px 3px;text-align:left;}</style>`;
     const win = window.open('', '_blank');
+    if (!win) return;
     win.document.write('<html><head>');
     win.document.write('<title>' + config.filename + '</title>');
     win.document.write(styleStr);
@@ -362,7 +412,7 @@ const ReactDatatable = (props: ReactDatatableProps) => {
 
   const sortRecords = () => {
     if (sort && sort.column) {
-      return _.orderBy(records, o => {
+      return orderBy(records, (o: any) => {
         const colVal = o[sort.column];
         if (typeof colVal === "string") {
           return isNaN(Number(colVal)) ? colVal.toLowerCase() : Number(colVal);
@@ -370,7 +420,7 @@ const ReactDatatable = (props: ReactDatatableProps) => {
           return colVal;
         }
         return colVal;
-      }, [sort.order]);
+      }, sort.order);
     }
     return records;
   };

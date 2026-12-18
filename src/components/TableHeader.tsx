@@ -1,5 +1,4 @@
 import React from 'react';
-import includes from 'lodash/includes';
 
 export interface TableHeaderProps {
   config: any;
@@ -32,7 +31,7 @@ const TableHeader: React.FC<TableHeaderProps> = (props) => {
                   {props.lengthMenuText[0] ? props.lengthMenuText[0] : ''}
                 </span>
               </div>
-              {includes(props.config.language.length_menu, '_MENU_') ? (
+              {String(props.config.language?.length_menu ?? '').includes('_MENU_') ? (
                 <select className="form-control" onChange={props.changePageSize}>
                   {props.config.length_menu.map((value: number, key: number) => (
                     <option key={value}>{value}</option>
