@@ -29,10 +29,11 @@ export function TableHead<R extends DataRecord = DataRecord>({
             column.TrOnlyClassName,
           );
           const key = column.key || column.text;
+          const style = column.width != null ? { width: column.width } : undefined;
 
           if (!sortable) {
             return (
-              <th key={key} className={classes}>
+              <th key={key} className={classes} style={style}>
                 {column.text}
               </th>
             );
@@ -49,6 +50,7 @@ export function TableHead<R extends DataRecord = DataRecord>({
             <th
               key={key}
               className={classes}
+              style={style}
               aria-sort={order ? (order === 'asc' ? 'ascending' : 'descending') : undefined}
               tabIndex={0}
               onClick={() => {

@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-`@ashvin27/react-datatable` is a published npm library: one React component (`ReactDatatable`, default and named export) that renders a jQuery-DataTables-style table with pagination (basic/advance), single-column sort, text filter, and Excel/CSV/print export. It is written in TypeScript, has zero runtime dependencies (`react`/`react-dom` 17 or 18 are peers), and renders Bootstrap-compatible markup plus `asrt-*` class hooks. An optional stylesheet ships as `@ashvin27/react-datatable/styles.css` (source `src/styles/react-datatable.css`, themed via `--asrt-*` custom properties).
+`@ashvin27/react-datatable` is a published npm library: one React component (`ReactDatatable`, default and named export) that renders a jQuery-DataTables-style table with pagination (basic/advance), single-column sort, text filter, and Excel/CSV/print export. It is written in TypeScript, has zero runtime dependencies (`react`/`react-dom` 18 are peers; React 17 is not supported because its `react/jsx-runtime` has no exports map, which breaks native ESM resolution), and renders Bootstrap-compatible markup plus `asrt-*` class hooks. An optional stylesheet ships as `@ashvin27/react-datatable/styles.css` (source `src/styles/react-datatable.css`, themed via `--asrt-*` custom properties).
 
 `README.md` documents the public API (Props / Options / Language / Columns tables). Keep it in sync whenever props, config keys, defaults or callback payloads change.
 

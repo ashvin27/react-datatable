@@ -29,7 +29,7 @@ With [npm](https://npmjs.org/) installed, run
 npm i @ashvin27/react-datatable
 ```
 
-Requires React 17 or 18 (`react` and `react-dom` are peer dependencies).
+Requires React 18 (`react` and `react-dom` are peer dependencies).
 
 ## Styles
 
@@ -311,7 +311,7 @@ const config: TableConfig = {
 | text            | String                                |         | Header text                                                                                                                                                                            |
 | sortable        | Boolean                               | `false` | Whether clicking (or pressing Enter/Space on) the header sorts by this column                                                                                                          |
 | align           | String                                |         | Header alignment, applied as a `text-<align>` class (e.g. `left`, `center`, `right`)                                                                                                   |
-| width           | String \| Number                      |         | Column width (accepted for backward compatibility; not currently applied to the markup)                                                                                                |
+| width           | String \| Number                      |         | Header cell width; numbers are pixels, strings are used as-is (e.g. `"30%"`)                                                                                                           |
 | className       | String                                |         | Class of the body cells (use `TrOnlyClassName` for the header)                                                                                                                         |
 | TrOnlyClassName | String                                |         | Class of the header cell only; does not inherit `className`                                                                                                                            |
 | cell            | `(record, index) => ReactNode`        |         | Custom cell renderer (any JSX). `index` is the record's index in the `records` prop                                                                                                    |

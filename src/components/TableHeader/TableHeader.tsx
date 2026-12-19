@@ -13,8 +13,14 @@ export interface TableHeaderProps {
 
 export function TableHeader({ id, config, lengthMenu, filter, exportButtons }: TableHeaderProps) {
   const { button } = config;
+  const hasExtraButtons = button.extra && (exportButtons.extraButtons?.length ?? 0) > 0;
   const visible =
-    config.show_length_menu || config.show_filter || button.excel || button.csv || button.print;
+    config.show_length_menu ||
+    config.show_filter ||
+    button.excel ||
+    button.csv ||
+    button.print ||
+    hasExtraButtons;
   if (!visible) return null;
 
   return (
