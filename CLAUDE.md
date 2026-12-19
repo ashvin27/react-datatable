@@ -4,53 +4,57 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-`@ashvin27/react-datatable` is a published npm library: one React component (`ReactDatatable`) that renders a jQuery-DataTables-style table with pagination, multi-column sort, text filter, and Excel/CSV/print export. Markup uses Bootstrap class names (`row`, `col-md-6`, `page-item`, `form-control`) plus `asrt-*` hooks. The library ships no CSS of its own. The public API is documented in `README.md` (Props / Options / Columns tables). Keep the README in sync when you change props or config keys.
+`@ashvin27/react-datatable` is a published npm library: one React component (`ReactDatatable`, default and named export) that renders a jQuery-DataTables-style table with pagination (basic/advance), single-column sort, text filter, and Excel/CSV/print export. It is written in TypeScript, has zero runtime dependencies (`react`/`react-dom` 17 or 18 are peers), and renders Bootstrap-compatible markup plus `asrt-*` class hooks. An optional stylesheet ships as `@ashvin27/react-datatable/styles.css` (source `src/styles/react-datatable.css`, themed via `--asrt-*` custom properties).
+
+`README.md` documents the public API (Props / Options / Language / Columns tables). Keep it in sync whenever props, config keys, defaults or callback payloads change.
 
 ## Commands
 
 ```bash
-npm run transpile   # babel src -> lib (runs automatically on prepublishOnly)
-npx tsc --noEmit    # type-check (strict mode, see tsconfig.json)
+npm run build            # tsup -> dist/ (ESM + CJS + .d.ts, copies styles.css)
+npm run dev              # tsup --watch
+npm run typecheck        # tsc --noEmit
+npm run lint             # eslint . (type-aware typescript-eslint, react, react-hooks, jsx-a11y)
+npm run lint:fix
+npm run format           # prettier --write .
+npm run format:check
+npm test                 # vitest run
+npm run test:watch
+npm run coverage         # vitest run --coverage (v8)
+npm run storybook        # Storybook 8 on :6006; build-storybook for a static build
+
+npx vitest run src/utils/sort.test.ts          # single test file
+npx vitest run -t "onChange receives the new"  # tests whose name matches
 ```
 
-`tsc` currently fails with about 157 errors, mostly `Property 'div' does not exist on type 'JSX.IntrinsicElements'`. That points to a TypeScript or `@types/react` setup problem rather than the component code, but this is not confirmed. TypeScript here is the transitive 4.9.5 from `react-scripts`, and `@types/react` is 18.2.44. Sort out the TS setup before treating type errors as real bugs.
-
-There is no test suite: `npm test` just exits 1. There is no linter configured.
-
-## Current state of the TypeScript migration (branch `feature/typescript_conversion`)
-
-Commit `968a310` converted the source to `.tsx` and deleted a lot of supporting files. Several scripts in `package.json` are now broken. Fix these before relying on them:
-
-- **`transpile` does not compile `.tsx`**: `babel` only picks up `.js`-family files by default. It needs `--extensions ".ts,.tsx"`. It also emits no `.d.ts` files, even though `tsconfig.json` sets `declaration: true`. Generating declarations needs a separate `tsc --emitDeclarationOnly` step.
-- **Undeclared dependencies**: `typescript` and `@babel/preset-typescript` work only because `react-scripts` pulls them in transitively. Add them to `devDependencies` explicitly.
-- **Two Babel configs both apply**: the project-wide `babel.config.js` (it includes preset-typescript) and the file-relative `.babelrc.json` (no TS preset, old JSX plugin). Babel merges them. Consolidating into `babel.config.js` is cleaner.
-- **`build` (webpack) is broken**: `webpack.config.js` was deleted.
-- **`storybook` / `start` / `build-storybook` / `deploy-storybook` are broken**: `.storybook/` and `stories/` were deleted, and Storybook isn't installed.
-- **Styles are gone**: `src/style/index.js` and `src/assets/css/style.css` were deleted. Sort-arrow images and table styling no longer ship.
-- `package.json` `main` points to `./lib/index.js`. `lib/` is gitignored and produced by `transpile`.
+Node >= 18. CI (`.github/workflows/ci.yml`) runs typecheck, lint, format:check, tests with coverage, build and `npm pack --dry-run` on Node 20 and 22, and deploys Storybook to gh-pages on pushes to `master`. Run the same gates locally before calling work done.
 
 ## Architecture
 
-All state and logic live in `src/index.tsx`, a single function component. The `components/` files are purely presentational. They receive config and callbacks via props and hold no state.
+`src/ReactDatatable.tsx` only composes hooks and components; it holds no logic of its own beyond wiring.
 
-- `TableHeader`: length menu, filter input, export buttons, and `extraButtons` (rendered only when `config.button.extra === true`).
-- `TableFooter`: info text, plus either `BasicPagination` (first/prev/editable page input/next/last) or `AdvancePagination` (numbered pages with ellipses), picked by `config.pagination === "basic"`.
+Data flow:
 
-### Data flow in `index.tsx`
+1. **Config**: `resolveConfig(userConfig)` (`src/config/defaultConfig.ts`, memoized on the `config` prop) merges user config over `defaultConfig`. `button`, `language` and `language.pagination` are deep-merged; `undefined` values are skipped; `sort` is normalized to `{ column, order }` or `false` (the default: no initial sort); `pagination` is normalized to `'basic' | 'advance'`.
+2. **State**: `useTableState` (`src/hooks/useTableState.ts`) is a `useReducer` over `{ filter, pageSize, pageNumber, sort, tempPage }`. `tableReducer` is pure and exported for tests. Each action handler computes the next state with the reducer, dispatches it, and calls `onChange` synchronously from the event handler with the **next** state (`{ filter_value, page_number, page_size, sort_order }`); `goToPage` also fires `onPageChange({ previous_page, current_page })` and ignores NaN / same-page navigation. Filter and page-size changes reset to page 1. Do not move `onChange` into an effect.
+3. **Derived data**: `useTableData` (`src/hooks/useTableData.ts`) is a memoized pipeline. Static mode: sort (custom `onSort` or `utils/sort.ts`, a stable lodash-`orderBy`-compatible sort: numeric strings as numbers, other strings case-insensitive) -> filter (`utils/filter.ts`, case-insensitive substring over column keys; `0`/`false` match) -> paginate. Dynamic mode (`dynamic` prop): `records` pass through untouched and `total_record` drives the page count. The requested page is clamped to `1..pages` here, so a page beyond the data (e.g. after records shrink) shows the last page.
+4. **Rendering**: presentational components in `src/components/` (`TableHeader` with length menu / filter / export buttons, `TableHead`, `TableBody` / `TableRow` / `TableCell`, `TableFooter` with `BasicPagination` or `AdvancePagination`). They are stateless and receive values and callbacks via props. Sortable headers are focusable and handle Enter/Space with `aria-sort`. The `rowIndex` passed to `cell` and `onRowClicked` is the record's index in the `records` prop (looked up via a Map), not its visible position.
+5. **Export**: `useExport` builds rows lazily on click from the processed (sorted + filtered, unpaginated) records. `utils/export/buildExportRows` resolves each cell as `exportValue` -> string/number `cell` output (HTML stripped) -> `record[key]` -> `''`, never `[object Object]`; then `toCsv` / `toExcelHtml` + `excelBlob` / `printTable`, with `downloadBlob` for files.
 
-- **Config**: user `config` is shallow-merged over `defaultConfig` (`{ ...defaultConfig, ...userConfig }`). Nested objects such as `language` and `button` are **replaced, not merged**. A user passing a partial `language` loses the other default strings, and the footer reads `config.language.pagination.*` directly.
-- **Two modes, controlled by the `dynamic` prop**:
-  - `dynamic=false` (client-side): every render runs sort, then filter, then paginate over `records`. Sorting uses `onSort(column, records, order)` if provided, otherwise lodash `orderBy`, which treats numeric strings as numbers and compares other strings case-insensitively. The filter does a case-insensitive substring match across all column keys.
-  - `dynamic=true` (server-side): `records` are rendered as-is, and `total_record` drives the page count. The parent is expected to refetch in `onChange`.
-- **`onChange`** receives `{ filter_value, page_number, page_size, sort_order }`. `handleChange()` is called right after `setState`, so it reports the **previous** state values (stale closure). Keep this in mind for server-side mode.
-- **Row identity**: `<tr key>` uses `record[config.key_column ?? 'id']`. The `rowIndex` passed to `cell`/`onRowClicked` is the index in the original `records` array, not the visible position.
-- **Exports** (`getExportHtml`, `exportToCSV`) reapply sort and filter but not pagination. For `cell` renderers they call `String(col.cell(...))` and strip HTML, so a JSX cell exports as `[object Object]`.
-- **Localization**: the `language` strings use the placeholders `_MENU_` (split to place the page-size `<select>`) and `_START_` / `_END_` / `_TOTAL_`.
+Public API surface is exactly `src/index.ts` (component, `defaultConfig`, and the types in `src/types.ts`). Anything not exported there is internal. Prop and config names stay snake_case (`total_record`, `key_column`, `page_size`, `show_*`, `filter_value`, ...) and `TrOnlyClassName` keeps its casing for backward compatibility with the pre-TypeScript releases; do not rename them.
 
-### Type notes
+## Testing
 
-The prop and config types (`Column`, `TableConfig`, `Language`, `ReactDatatableProps`) are exported from `src/index.tsx`. Some types don't match runtime usage:
+Vitest with jsdom, Testing Library and `@testing-library/jest-dom` (setup in `src/test/setup.ts`; `globals: false`, so import `describe`/`it`/`expect` from `vitest`). Two layers:
 
-- `extraButtons` is typed `React.ReactNode`, but `TableHeader` maps over it as an array of `{ className, title, children, onClick }`.
-- `ReactDatatableState` is unused, left over from the class component.
-- `defaultConfig.sort` defaults to column `'test'`.
+- `src/__tests__/*.test.tsx`: characterization tests that render the full `ReactDatatable` and pin user-visible behavior (rendering, sorting, filtering, pagination, page size, dynamic mode, export, visibility). `quirks.test.tsx` documents legacy bugs that were fixed. Shared data lives in `src/__tests__/fixtures.ts` and `src/__fixtures__/`.
+- Colocated `*.test.ts(x)` next to utils, hooks and components for unit-level behavior.
+
+Behavior changes should update the characterization tests deliberately, not incidentally.
+
+## Build and publish
+
+- `tsup.config.ts`: single entry `src/index.ts`, ESM (`dist/index.js`) + CJS (`dist/index.cjs`) with `.d.ts`/`.d.cts`, target es2019, React externalized, uses `tsconfig.build.json`. `onSuccess` copies `src/styles/react-datatable.css` to `dist/styles.css`.
+- `package.json` `exports` maps `.` (import/require with their own types), `./styles.css` and `./package.json`; `sideEffects` is `["*.css"]`; only `dist` is published.
+- `prepublishOnly` runs typecheck, lint, test and build.
+- Stories (`src/**/*.stories.tsx`) are excluded from coverage and from the build entry.
