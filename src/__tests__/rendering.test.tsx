@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { screen, fireEvent } from '@testing-library/react';
 import { renderTable, records, columns, bodyRows, columnTexts, infoText } from './fixtures';
+import type { DataRecord, ReactDatatableProps } from '../index';
 
 describe('rendering', () => {
   it('renders column headers in order', () => {
@@ -9,7 +10,7 @@ describe('rendering', () => {
     expect(ths).toEqual(['Name', 'Address', 'Postcode', 'Rating']);
   });
 
-  it('renders 10 rows by default in original order (default sort column "test" is absent)', () => {
+  it('renders 10 rows by default in original order (no default sort)', () => {
     const { container } = renderTable();
     expect(bodyRows(container)).toHaveLength(10);
     expect(columnTexts(container, 0)).toEqual(records.slice(0, 10).map((r) => r.name));
@@ -64,11 +65,11 @@ describe('rendering', () => {
     const { container } = renderTable({ records: [] });
     expect(screen.getByText('No rows found')).toBeInTheDocument();
     expect(bodyRows(container)).toHaveLength(1);
-    expect(infoText(container)).toBe('Showing 1 to 0 of 0 entries');
+    expect(infoText(container)).toBe('Showing 0 to 0 of 0 entries');
   });
 
   it('calls cell renderer with record and original records index', () => {
-    const cell = vi.fn((r: { name: string }, i: number) => <b>{`${r.name}#${i}`}</b>);
+    const cell = vi.fn((r: DataRecord, i: number) => <b>{`${String(r.name)}#${String(i)}`}</b>);
     const cols = [{ key: 'name', text: 'Name', sortable: true, cell }, ...columns.slice(1)];
     const { container } = renderTable({ columns: cols });
     expect(columnTexts(container, 0)[0]).toBe('alpha#0');
@@ -80,7 +81,7 @@ describe('rendering', () => {
   });
 
   it('onRowClicked receives (event, record, original index)', () => {
-    const onRowClicked = vi.fn();
+    const onRowClicked = vi.fn<NonNullable<ReactDatatableProps['onRowClicked']>>();
     const { container } = renderTable({ onRowClicked });
     fireEvent.click(bodyRows(container)[2]!);
     expect(onRowClicked).toHaveBeenCalledTimes(1);
@@ -109,14 +110,21 @@ describe('rendering', () => {
     expect(td).not.toHaveClass('th-cls');
   });
 
-  it('header class string includes text-<align>', () => {
+  it('header class string includes text-<align> only when align is set', () => {
     const cols = [
       { key: 'name', text: 'Name', align: 'center' },
       { key: 'address', text: 'Address' },
     ];
     const { container } = renderTable({ columns: cols });
     const ths = container.querySelectorAll('thead th');
-    expect(ths[0]!.className).toBe(' text-center');
-    expect(ths[1]!.className).toBe(' text-');
+    expect(ths[0]!.className).toBe('text-center');
+    expect(ths[1]!.className).toBe('');
+  });
+
+  it('an empty id renders no derived ids', () => {
+    const { container } = renderTable({ id: '' });
+    expect(container.querySelector('.as-react-table')!.id).toBe('');
+    expect(container.querySelector('.asrt-table-body')!.id).toBe('');
+    expect(container.querySelector('table')!.id).toBe('');
   });
 });

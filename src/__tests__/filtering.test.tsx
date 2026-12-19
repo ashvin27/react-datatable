@@ -52,7 +52,7 @@ describe('filtering', () => {
     });
     fireEvent.change(search(), { target: { value: 'zzz' } });
     expect(screen.getByText('No rows found')).toBeInTheDocument();
-    expect(infoText(container)).toBe('Showing 1 to 0 of 0 entries');
+    expect(infoText(container)).toBe('Showing 0 to 0 of 0 entries');
   });
 
   it('shows no_data_text when nothing matches', () => {

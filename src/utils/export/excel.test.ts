@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { escapeHtml, excelBlob, toExcelHtml } from './excel';
+import { escapeHtml, excelBlob, toExcelHtml, toHtmlTable } from './excel';
 
 describe('escapeHtml', () => {
   it('escapes special characters', () => {
@@ -43,5 +43,13 @@ describe('excelBlob', () => {
     const text = new TextDecoder().decode(await blob.arrayBuffer());
     expect(text).toContain('名前');
     expect(text).toContain('Ünïcødé 😀 Ελληνικά');
+  });
+});
+
+describe('toHtmlTable', () => {
+  it('returns only the escaped table element', () => {
+    expect(toHtmlTable({ headers: ['A&B'], rows: [['<1>']] })).toBe(
+      '<table><thead><tr><th>A&amp;B</th></tr></thead><tbody><tr><td>&lt;1&gt;</td></tr></tbody></table>',
+    );
   });
 });

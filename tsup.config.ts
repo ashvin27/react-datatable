@@ -6,7 +6,7 @@ const STYLES_SRC = 'src/styles/react-datatable.css';
 const STYLES_DEST = 'dist/styles.css';
 
 export default defineConfig({
-  entry: { index: 'src/index.tsx' },
+  entry: { index: 'src/index.ts' },
   format: ['esm', 'cjs'],
   dts: true,
   sourcemap: true,

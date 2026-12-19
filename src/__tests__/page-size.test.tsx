@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { fireEvent } from '@testing-library/react';
 import { renderTable, bodyRows, infoText, makeRecords } from './fixtures';
 
-const select = (c: HTMLElement) => c.querySelector('.asrt-page-length select') as HTMLSelectElement;
+const select = (c: HTMLElement) => c.querySelector<HTMLSelectElement>('.asrt-page-length select')!;
 const options = (c: HTMLElement) =>
   Array.from(select(c).options).map((o) => ({ text: o.textContent, value: o.value }));
 
@@ -57,10 +57,17 @@ describe('page size / length menu', () => {
     expect(infoText(container)).toBe('Showing 1 to 120 of 120 entries');
   });
 
-  it('config.page_size sets initial rows; select is uncontrolled and still shows the first option', () => {
+  it('config.page_size sets initial rows', () => {
     const { container } = renderTable({ config: { page_size: 5 } });
     expect(bodyRows(container)).toHaveLength(5);
     expect(infoText(container)).toBe('Showing 1 to 5 of 25 entries');
+  });
+
+  it('the select reflects config.page_size and later changes', () => {
+    const { container } = renderTable({ config: { page_size: 50 } });
+    expect(select(container).value).toBe('50');
+    expect(bodyRows(container)).toHaveLength(25);
+    fireEvent.change(select(container), { target: { value: '10' } });
     expect(select(container).value).toBe('10');
   });
 

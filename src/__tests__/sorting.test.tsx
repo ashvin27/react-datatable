@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { screen, fireEvent } from '@testing-library/react';
 import { renderTable, records, columnTexts } from './fixtures';
+import type { DataRecord } from '../index';
 
 const th = (text: string) => screen.getByText(text, { selector: 'th' });
 
@@ -18,7 +19,7 @@ describe('sorting', () => {
     const { container } = renderTable();
     fireEvent.click(th('Name'));
     expect(th('Name')).toHaveClass('sortable', 'asc');
-    expect(th('Name').className).toBe('sortable  asc text-');
+    expect(th('Name').className).toBe('sortable asc');
     expect(columnTexts(container, 0).slice(0, 3)).toEqual(['alpha', 'Bravo', 'charlie']);
 
     fireEvent.click(th('Name'));
@@ -84,24 +85,25 @@ describe('sorting', () => {
     const before = columnTexts(container, 0);
     fireEvent.click(th('Address'));
     expect(columnTexts(container, 0)).toEqual(before);
-    expect(th('Address').className).toBe(' text-');
+    expect(th('Address').className).toBe('');
     expect(onChange).not.toHaveBeenCalled();
   });
 
   it('uses onSort when provided (called with column, records, order)', () => {
-    const onSort = vi.fn((_c: string, recs: any[], _o: string) => [...recs].reverse());
+    const onSort = vi.fn((_c: string, recs: DataRecord[], _o: string) => [...recs].reverse());
     const { container } = renderTable({ onSort });
-    // default sort { column: 'test', order: 'asc' } triggers onSort on first render
-    expect(onSort).toHaveBeenCalledWith('test', records, 'asc');
-    expect(columnTexts(container, 0)[0]).toBe('yankee');
+    // no default sort: onSort is not called until a column is sorted
+    expect(onSort).not.toHaveBeenCalled();
+    expect(columnTexts(container, 0)[0]).toBe('alpha');
     fireEvent.click(th('Name'));
     expect(onSort).toHaveBeenLastCalledWith('name', records, 'asc');
+    expect(columnTexts(container, 0)[0]).toBe('yankee');
     fireEvent.click(th('Name'));
     expect(onSort).toHaveBeenLastCalledWith('name', records, 'desc');
   });
 
   it('onSort is not called when config.sort is false', () => {
-    const onSort = vi.fn((_c: string, r: any[]) => r);
+    const onSort = vi.fn((_c: string, r: DataRecord[]) => r);
     renderTable({ onSort, config: { sort: false } });
     expect(onSort).not.toHaveBeenCalled();
   });

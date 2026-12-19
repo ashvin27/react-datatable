@@ -3,7 +3,7 @@ import { screen, fireEvent } from '@testing-library/react';
 import { renderTable, columnTexts, infoText, bodyRows } from './fixtures';
 
 const li = (text: string) => screen.getByText(text).closest('li')!;
-const pageInput = (c: HTMLElement) => c.querySelector('.asrt-pagination input') as HTMLInputElement;
+const pageInput = (c: HTMLElement) => c.querySelector<HTMLInputElement>('.asrt-pagination input')!;
 
 describe('basic pagination', () => {
   it('renders First/Previous/input/Next/Last', () => {
@@ -104,13 +104,39 @@ describe('basic pagination', () => {
     expect(onPageChange).not.toHaveBeenCalled();
   });
 
-  it('out-of-range page input is accepted without clamping (pinned)', () => {
-    const { container } = renderTable();
+  it('out-of-range page input is clamped to the last / first page', () => {
+    const onPageChange = vi.fn();
+    const { container } = renderTable({ onPageChange });
     const input = pageInput(container);
     fireEvent.change(input, { target: { value: '9' } });
     fireEvent.keyDown(input, { key: 'Enter' });
-    expect(screen.getByText('No rows found')).toBeInTheDocument();
-    expect(infoText(container)).toBe('Showing 81 to 25 of 25 entries');
+    expect(infoText(container)).toBe('Showing 21 to 25 of 25 entries');
+    expect(input.value).toBe('3');
+    expect(onPageChange).toHaveBeenLastCalledWith({ previous_page: 1, current_page: 3 });
+    fireEvent.change(input, { target: { value: '-4' } });
+    fireEvent.blur(input);
+    expect(infoText(container)).toBe('Showing 1 to 10 of 25 entries');
+    expect(input.value).toBe('1');
+  });
+
+  it('non-numeric page input is ignored and the input resets', () => {
+    const onPageChange = vi.fn();
+    const onChange = vi.fn();
+    const { container } = renderTable({ onPageChange, onChange });
+    const input = pageInput(container);
+    fireEvent.click(screen.getByText('Next'));
+    onPageChange.mockClear();
+    onChange.mockClear();
+    fireEvent.change(input, { target: { value: 'abc' } });
+    expect(input.value).toBe('abc');
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(input.value).toBe('2');
+    fireEvent.change(input, { target: { value: '' } });
+    fireEvent.blur(input);
+    expect(input.value).toBe('2');
+    expect(infoText(container)).toBe('Showing 11 to 20 of 25 entries');
+    expect(onPageChange).not.toHaveBeenCalled();
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   it('show_first / show_last false hide those items', () => {

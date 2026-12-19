@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { screen, fireEvent } from '@testing-library/react';
 import { renderTable, records, columnTexts, infoText, bodyRows } from './fixtures';
+import type { DataRecord, TableChangeEvent } from '../index';
 
 const pageRecs = records.slice(0, 3).reverse(); // charlie, Bravo, alpha
 
@@ -25,7 +26,7 @@ describe('dynamic mode', () => {
 
   it('total_record defaults to 0', () => {
     const { container } = renderTable({ dynamic: true, records: pageRecs });
-    expect(infoText(container)).toBe('Showing 1 to 0 of 0 entries');
+    expect(infoText(container)).toBe('Showing 0 to 0 of 0 entries');
     expect(columnTexts(container, 0)).toHaveLength(3);
   });
 
@@ -44,7 +45,7 @@ describe('dynamic mode', () => {
 
   it('"All" option value is total_record', () => {
     const { container } = renderTable({ dynamic: true, records: pageRecs, total_record: 100 });
-    const opts = Array.from(container.querySelectorAll('select option')) as HTMLOptionElement[];
+    const opts = Array.from(container.querySelectorAll<HTMLOptionElement>('select option'));
     expect(opts[opts.length - 1]!.value).toBe('100');
   });
 
@@ -64,7 +65,7 @@ describe('dynamic mode', () => {
   });
 
   it('onSort is ignored in dynamic mode', () => {
-    const onSort = vi.fn((_c: string, r: any[]) => r);
+    const onSort = vi.fn((_c: string, r: DataRecord[]) => r);
     renderTable({ dynamic: true, records: pageRecs, total_record: 100, onSort });
     fireEvent.click(screen.getByText('Name', { selector: 'th' }));
     expect(onSort).not.toHaveBeenCalled();
@@ -72,7 +73,7 @@ describe('dynamic mode', () => {
 
   describe('onChange', () => {
     const setup = () => {
-      const onChange = vi.fn();
+      const onChange = vi.fn<(data: TableChangeEvent) => void>();
       const utils = renderTable({ dynamic: true, records: pageRecs, total_record: 100, onChange });
       return { onChange, ...utils };
     };
@@ -110,15 +111,23 @@ describe('dynamic mode', () => {
       expect(onChange).toHaveBeenCalledTimes(1);
     });
 
-    it('payload reflects state before the current action (initial values on first call)', () => {
-      const { onChange } = setup();
+    it('payload reflects the new state after the action', () => {
+      const { onChange, container } = setup();
       fireEvent.click(screen.getByText('Next'));
       expect(onChange).toHaveBeenLastCalledWith({
         filter_value: '',
-        page_number: 1,
+        page_number: 2,
         page_size: 10,
-        sort_order: { column: 'test', order: 'asc' },
+        sort_order: false,
       });
+      fireEvent.click(screen.getByText('Name', { selector: 'th' }));
+      expect(onChange).toHaveBeenLastCalledWith(
+        expect.objectContaining({ page_number: 2, sort_order: { column: 'name', order: 'asc' } }),
+      );
+      fireEvent.change(container.querySelector('select')!, { target: { value: '50' } });
+      expect(onChange).toHaveBeenLastCalledWith(
+        expect.objectContaining({ page_number: 1, page_size: 50 }),
+      );
     });
   });
 });

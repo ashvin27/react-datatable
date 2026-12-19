@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { screen, fireEvent } from '@testing-library/react';
 import { renderTable } from './fixtures';
+import type { DataRecord } from '../index';
 
 const small = [
   { id: 1, name: 'beta', address: 'Say "hi"', postcode: '10', rating: 0 },
@@ -62,7 +63,7 @@ describe('export buttons', () => {
   });
 
   it('extraButtons default className/title', () => {
-    renderTable({ extraButtons: [{ onClick: () => {} }], config: { button: { extra: true } } });
+    renderTable({ extraButtons: [{ onClick: vi.fn() }], config: { button: { extra: true } } });
     expect(screen.getByTitle('Export to PDF').className).toBe('btn btn-primary buttons-pdf');
   });
 });
@@ -92,7 +93,7 @@ describe('CSV export', () => {
     const text = await blob!.text();
     expect(text).toBe(
       '"Name","Address","Postcode","Rating"\r\n' +
-        '"beta","Say ""hi""","10",\r\n' +
+        '"beta","Say ""hi""","10","0"\r\n' +
         '"Alpha","Road","9","4"\r\n',
     );
   });
@@ -118,7 +119,7 @@ describe('CSV export', () => {
     fireEvent.click(screen.getByTitle('Export to CSV'));
     expect((await blob!.text()).split('\r\n')).toEqual([
       '"Name","Address","Postcode","Rating"',
-      '"beta","Say ""hi""","10",',
+      '"beta","Say ""hi""","10","0"',
       '',
     ]);
     expect(clicked[0]!.getAttribute('download')).toBe('table.csv');
@@ -135,15 +136,26 @@ describe('CSV export', () => {
         },
       }),
     );
-    const c = [{ key: 'name', text: 'Name', cell: (r: any) => `<b>${r.name}!</b>` }];
+    const c = [{ key: 'name', text: 'Name', cell: (r: DataRecord) => `<b>${String(r.name)}!</b>` }];
     renderTable({ records: small, columns: c, config: { button: { csv: true } } });
     fireEvent.click(screen.getByTitle('Export to CSV'));
-    expect(await blob!.text()).toBe('"Name"\r\nbeta!\r\nAlpha!\r\n');
+    expect(await blob!.text()).toBe('"Name"\r\n"beta!"\r\n"Alpha!"\r\n');
   });
 });
 
 describe('Excel export', () => {
-  it('clicks a data: URI link with base64 table HTML', () => {
+  it('downloads a UTF-8 Blob of escaped table HTML (no base64 data: URI)', async () => {
+    let blob: Blob | undefined;
+    vi.stubGlobal(
+      'URL',
+      Object.assign(URL, {
+        createObjectURL: (b: Blob) => {
+          blob = b;
+          return 'blob:xls';
+        },
+      }),
+    );
+    const btoaSpy = vi.spyOn(window, 'btoa');
     renderTable({
       records: small,
       columns: cols,
@@ -151,13 +163,14 @@ describe('Excel export', () => {
     });
     fireEvent.click(screen.getByTitle('Export to Excel'));
     const link = clicked[0]!;
-    expect(link.download).toBe('r.xls');
-    const href = link.getAttribute('href')!;
-    expect(href.startsWith('data:application/vnd.ms-excel;base64,')).toBe(true);
-    const html = atob(href.split(',')[1]!);
-    expect(html).toBe(
+    expect(link.getAttribute('download')).toBe('r.xls');
+    expect(link.getAttribute('href')).toBe('blob:xls');
+    expect(btoaSpy).not.toHaveBeenCalled();
+    expect(blob!.type).toBe('application/vnd.ms-excel');
+    const html = await blob!.text();
+    expect(html).toContain(
       '<table><thead><tr><th>Name</th><th>Address</th><th>Postcode</th><th>Rating</th></tr></thead><tbody>' +
-        '<tr><td>beta</td><td>Say "hi"</td><td>10</td><td></td></tr>' +
+        '<tr><td>beta</td><td>Say &quot;hi&quot;</td><td>10</td><td>0</td></tr>' +
         '<tr><td>Alpha</td><td>Road</td><td>9</td><td>4</td></tr></tbody></table>',
     );
   });
@@ -165,8 +178,8 @@ describe('Excel export', () => {
 
 describe('print export', () => {
   it('writes table HTML to a new window then prints and closes', () => {
-    const write = vi.fn();
-    const fake = { document: { write }, print: vi.fn(), close: vi.fn() };
+    const write = vi.fn<(html: string) => void>();
+    const fake = { document: { write, close: vi.fn() }, print: vi.fn(), close: vi.fn() };
     const open = vi.spyOn(window, 'open').mockReturnValue(fake as unknown as Window);
     renderTable({
       records: small,
@@ -179,6 +192,8 @@ describe('print export', () => {
     expect(out).toContain('<title>doc</title>');
     expect(out).toContain('<h1>doc</h1>');
     expect(out).toContain('<td>Alpha</td>');
+    expect(out).toContain('<td>Say &quot;hi&quot;</td>');
+    expect(fake.document.close).toHaveBeenCalledTimes(1);
     expect(fake.print).toHaveBeenCalledTimes(1);
     expect(fake.close).toHaveBeenCalledTimes(1);
   });

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { screen, fireEvent } from '@testing-library/react';
+import { fireEvent } from '@testing-library/react';
 import { renderTable, makeRecords, infoText, columnTexts } from './fixtures';
 
 const items = (c: HTMLElement) =>

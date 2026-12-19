@@ -9,7 +9,15 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig(
-  globalIgnores(['dist/', 'coverage/', 'storybook-static/', 'node_modules/', 'lib/']),
+  // .github/modernize/ holds untracked, git-ignored tooling runtime files (not project code).
+  globalIgnores([
+    'dist/',
+    'coverage/',
+    'storybook-static/',
+    'node_modules/',
+    'lib/',
+    '.github/modernize/',
+  ]),
 
   js.configs.recommended,
   tseslint.configs.recommendedTypeChecked,
