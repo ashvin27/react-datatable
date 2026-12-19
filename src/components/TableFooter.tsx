@@ -24,15 +24,13 @@ export interface TableFooterProps {
 const TableFooter: React.FC<TableFooterProps> = (props) => {
   if (props.config.show_info === true || props.config.show_pagination === true) {
     return (
-      <div className="row table-foot asrt-table-foot" id={props.id ? props.id + "-table-foot" : ""}>
-        <div className="col-md-6">
-          {props.config.show_info ? props.paginationInfo : null}
-        </div>
+      <div className="row table-foot asrt-table-foot" id={props.id ? props.id + '-table-foot' : ''}>
+        <div className="col-md-6">{props.config.show_info ? props.paginationInfo : null}</div>
         <div className="col-md-6 pull-right text-right">
           {props.config.show_pagination ? (
             <nav aria-label="Page navigation" className="pull-right">
               <ul className="pagination justify-content-end asrt-pagination">
-                {props.config.pagination === "basic" ? (
+                {props.config.pagination === 'basic' ? (
                   <Pagination
                     config={props.config}
                     isFirst={props.isFirst}

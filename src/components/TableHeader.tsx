@@ -22,7 +22,7 @@ const TableHeader: React.FC<TableHeaderProps> = (props) => {
     props.config.button.print === true
   ) {
     return (
-      <div className="row table-head asrt-table-head" id={props.id ? props.id + "-table-head" : ""}>
+      <div className="row table-head asrt-table-head" id={props.id ? props.id + '-table-head' : ''}>
         <div className="col-md-6">
           {props.config.show_length_menu ? (
             <div className="input-group asrt-page-length">
@@ -40,7 +40,7 @@ const TableHeader: React.FC<TableHeaderProps> = (props) => {
                 </select>
               ) : null}
               <div className="input-group-addon input-group-prepend">
-                <span className="input-group-text" >
+                <span className="input-group-text">
                   {props.lengthMenuText[1] ? props.lengthMenuText[1] : ''}
                 </span>
               </div>
@@ -60,45 +60,63 @@ const TableHeader: React.FC<TableHeaderProps> = (props) => {
           ) : null}
           <div className="table_tools">
             {props.config.button.excel ? (
-              <button className="btn btn-primary buttons-excel" tabIndex={0} aria-controls="configuration_tbl" title="Export to Excel" onClick={props.exportToExcel}>
+              <button
+                className="btn btn-primary buttons-excel"
+                tabIndex={0}
+                aria-controls="configuration_tbl"
+                title="Export to Excel"
+                onClick={props.exportToExcel}
+              >
                 <span>
                   <i className="fa fa-file-excel-o" aria-hidden="true"></i>
                 </span>
               </button>
             ) : null}
             {props.config.button.csv ? (
-              <button className="btn btn-primary buttons-csv" tabIndex={0} aria-controls="configuration_tbl" title="Export to CSV" onClick={props.exportToCSV}>
+              <button
+                className="btn btn-primary buttons-csv"
+                tabIndex={0}
+                aria-controls="configuration_tbl"
+                title="Export to CSV"
+                onClick={props.exportToCSV}
+              >
                 <span>
                   <i className="fa fa-file-text-o" aria-hidden="true"></i>
                 </span>
               </button>
             ) : null}
             {props.config.button.print ? (
-              <button className="btn btn-primary buttons-pdf" tabIndex={0} aria-controls="configuration_tbl" title="Export to PDF" onClick={props.exportToPDF}>
+              <button
+                className="btn btn-primary buttons-pdf"
+                tabIndex={0}
+                aria-controls="configuration_tbl"
+                title="Export to PDF"
+                onClick={props.exportToPDF}
+              >
                 <span>
                   <i className="glyphicon glyphicon-print fa fa-print" aria-hidden="true"></i>
                 </span>
               </button>
             ) : null}
-            {props.config.button.extra === true && props.extraButtons ? (
-              props.extraButtons.map((elem: any, index: number) => {
-                return (
-                  <button
-                    className={elem.className ? elem.className : "btn btn-primary buttons-pdf"}
-                    tabIndex={0}
-                    aria-controls="configuration_tbl"
-                    title={elem.title ? elem.title : "Export to PDF"}
-                  
-                    onClick={(event: React.MouseEvent<HTMLButtonElement>) => {
-                      elem.onClick(event);
-                    }}
-                    key={index}
-                  >
-                    {elem.children}
-                  </button>
-                );
-              })
-            ) : null}
+            {props.config.button.extra === true && props.extraButtons
+              ? props.extraButtons.map((elem: any, index: number) => {
+                  return (
+                    <button
+                      className={elem.className ? elem.className : 'btn btn-primary buttons-pdf'}
+                      tabIndex={0}
+                      aria-controls="configuration_tbl"
+                      title={elem.title ? elem.title : 'Export to PDF'}
+
+                      onClick={(event: React.MouseEvent<HTMLButtonElement>) => {
+                        elem.onClick(event);
+                      }}
+                      key={index}
+                    >
+                      {elem.children}
+                    </button>
+                  );
+                })
+              : null}
           </div>
         </div>
       </div>
