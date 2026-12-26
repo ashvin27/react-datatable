@@ -1,4 +1,5 @@
 import type { Column, DataRecord } from '../../types';
+import { getValue } from '../cellValue';
 
 export interface ExportRows {
   headers: string[];
@@ -33,21 +34,34 @@ function exportCell<R extends DataRecord>(record: R, column: Column<R>, index: n
     if (typeof rendered === 'string') return stripHtml(rendered);
     if (typeof rendered === 'number') return String(rendered);
   }
-  return toText(record[column.key]);
+  return toText(getValue(record, column.key));
+}
+
+/** Export header: `exportHeader`, else a string/number `header` (or legacy `text`), else `key`. */
+function exportHeader<R extends DataRecord>(column: Column<R>): string {
+  if (column.exportHeader !== undefined) return column.exportHeader;
+  const header = column.header ?? column.text;
+  if (typeof header === 'string' || typeof header === 'number') return String(header);
+  return column.key;
 }
 
 /**
- * Plain-text headers and rows for export. Per cell: `exportValue` → string/number `cell` output
- * (HTML stripped) → raw `record[key]` → ''. Objects (e.g. JSX) never become "[object Object]".
+ * Plain-text headers and rows for export, skipping `exportable: false` columns. Per cell:
+ * `exportValue` → string/number `cell` output (HTML stripped) → raw `key` value → ''.
+ * Objects (e.g. JSX) never become "[object Object]".
  */
 export function buildExportRows<R extends DataRecord>(
   records: readonly R[],
   columns: readonly Column<R>[],
+  /** Index passed to `exportValue` / `cell` (default: position in `records`). */
+  indexOf: (record: R, position: number) => number = (_record, position) => position,
 ): ExportRows {
+  const exported = columns.filter((column) => column.exportable !== false);
   return {
-    headers: columns.map((column) => column.text),
-    rows: records.map((record, index) =>
-      columns.map((column) => exportCell(record, column, index)),
-    ),
+    headers: exported.map(exportHeader),
+    rows: records.map((record, position) => {
+      const index = indexOf(record, position);
+      return exported.map((column) => exportCell(record, column, index));
+    }),
   };
 }

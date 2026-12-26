@@ -1,5 +1,14 @@
-import { useMemo } from 'react';
+import {
+  forwardRef,
+  useId,
+  useImperativeHandle,
+  useMemo,
+  type ForwardedRef,
+  type ReactElement,
+  type Ref,
+} from 'react';
 import { resolveConfig } from './config/defaultConfig';
+import { normalizeColumns, normalizeIcons, normalizeProps } from './config/normalizeProps';
 import { TableBody, TableFooter, TableHead, TableHeader } from './components';
 import { bem } from './components/bem';
 import { cx } from './components/cx';
@@ -8,64 +17,87 @@ import { getPageItems } from './components/pagination/getPageItems';
 import { useExport } from './hooks/useExport';
 import { useTableData } from './hooks/useTableData';
 import { useTableState } from './hooks/useTableState';
-import type { DataRecord, ReactDatatableProps } from './types';
-import { formatInfo, splitLengthMenu } from './utils/format';
+import type {
+  DataRecord,
+  DatatableHandle,
+  ReactDatatableProps,
+  TableIcons,
+  TableStyles,
+} from './types';
+import { formatInfo } from './utils/format';
+import { warnOnce } from './utils/warn';
 
 const EMPTY: never[] = [];
-const NO_SLOTS = {};
+const NO_ICONS: Partial<TableIcons> = {};
+const NO_STYLES: TableStyles = {};
 
 const root = bem('asrt');
 const table = bem('asrt-table');
 
-export function ReactDatatable<R extends DataRecord = DataRecord>({
-  id = 'as-react-datatable',
-  className,
-  tHeadClassName = '',
-  columns = EMPTY,
-  records = EMPTY,
-  config: userConfig,
-  dynamic = false,
-  total_record = 0,
-  loading = false,
-  extraButtons,
-  onChange,
-  onPageChange,
-  onRowClicked,
-  onSort,
-  classNames = NO_SLOTS,
-  styles = NO_SLOTS,
-  unstyled = false,
-  icons = NO_SLOTS,
-  rowClassName,
-  rowStyle,
-  renderEmpty,
-  renderLoading,
-}: ReactDatatableProps<R>) {
+function ReactDatatableInner<R extends DataRecord = DataRecord>(
+  props: ReactDatatableProps<R>,
+  ref: ForwardedRef<DatatableHandle>,
+) {
+  const {
+    id: idProp,
+    className,
+    columns: userColumns = EMPTY,
+    records = EMPTY,
+    config: userConfig,
+    loading = false,
+    extraButtons,
+    toolbarActions,
+    styles = NO_STYLES,
+    unstyled = false,
+    icons: userIcons = NO_ICONS,
+    rowClassName,
+    rowStyle,
+    renderEmpty,
+    renderLoading,
+  } = props;
+
+  const autoId = useId();
+  const id = idProp ?? autoId;
   const config = useMemo(() => resolveConfig(userConfig), [userConfig]);
+  const p = normalizeProps(props, userConfig);
+  const allColumns = useMemo(() => normalizeColumns(userColumns), [userColumns]);
+  const columns = useMemo(() => allColumns.filter((column) => !column.hidden), [allColumns]);
+  const icons = useMemo(() => normalizeIcons(userIcons), [userIcons]);
+  const { classNames } = p;
   const styling = useMemo<StylingValue>(
     () => ({ unstyled, classNames, styles, icons }),
     [unstyled, classNames, styles, icons],
   );
-  const { state, actions } = useTableState(config, { onChange, onPageChange });
+
+  const { state, actions } = useTableState(
+    {
+      search: props.defaultSearch,
+      page: props.defaultPage,
+      pageSize: p.defaultPageSize,
+      sort: p.defaultSort,
+    },
+    { search: props.search, page: props.page, pageSize: props.pageSize, sort: props.sort },
+    {
+      onChange: props.onChange,
+      onPageChange: props.onPageChange,
+      onPageSizeChange: props.onPageSizeChange,
+      onSortChange: props.onSortChange,
+      onSearchChange: props.onSearchChange,
+    },
+  );
 
   const data = useTableData({
     records,
-    columns,
-    dynamic,
-    totalRecord: total_record,
+    columns: allColumns,
+    dynamic: p.serverSide,
+    totalRecord: p.totalRecords,
     filter: state.filter,
     sort: state.sort,
     pageSize: state.pageSize,
     pageNumber: state.pageNumber,
-    onSort,
+    onSort: p.sortFn,
   });
   const { pages, page } = data;
-
-  const exporter = useExport({
-    records: data.processedRecords,
-    columns,
-    filename: config.filename,
-  });
 
   const rowIndexOf = useMemo(() => {
     const indexes = new Map<R, number>();
@@ -75,14 +107,50 @@ export function ReactDatatable<R extends DataRecord = DataRecord>({
     return (record: R) => indexes.get(record) ?? -1;
   }, [records]);
 
-  const [menuBefore, menuAfter, hasMenu] = splitLengthMenu(config.language.length_menu);
+  const exporter = useExport({
+    records: data.processedRecords,
+    columns,
+    filename: config.export.filename,
+    indexOf: rowIndexOf,
+  });
+
+  useImperativeHandle(ref, () => ({
+    getState: () => ({ search: state.filter, page, pageSize: state.pageSize, sort: state.sort }),
+    reset: actions.reset,
+    setPage: (target) => {
+      actions.goToPage(target, pages);
+    },
+    setPageSize: actions.setPageSize,
+    setSearch: actions.setFilter,
+    setSort: (sort) => {
+      actions.setSort(sort, pages);
+    },
+    exportCsv: exporter.exportCsv,
+    exportExcel: exporter.exportExcel,
+    print: exporter.exportPrint,
+  }));
+
+  const allValue = p.serverSide ? p.totalRecords : records.length;
+  if (
+    config.lengthMenu &&
+    !config.lengthMenu.includes(state.pageSize) &&
+    !(config.showAllOption && state.pageSize === allValue)
+  ) {
+    warnOnce(
+      'page-size-not-in-menu',
+      `Page size ${String(state.pageSize)} is not one of the \`lengthMenu\` options.`,
+    );
+  }
+
   const isFirst = page === 1;
   const isLast = pages === 0 || page === pages;
-  const info = formatInfo(config.language.info, {
-    start: data.start,
-    end: data.end,
-    total: data.total,
-  });
+  const infoParts = { start: data.start, end: data.end, total: data.total };
+  const { info: infoLanguage } = config.language;
+  const info =
+    typeof infoLanguage === 'function'
+      ? infoLanguage(infoParts)
+      : formatInfo(infoLanguage, infoParts);
+  const searchDebounce = config.searchDebounce ?? (p.serverSide ? 300 : 0);
 
   // Every theme rule is scoped to `.asrt`; unstyled tables render `asrt-unstyled` instead.
   const rootClass = cx(
@@ -91,13 +159,13 @@ export function ReactDatatable<R extends DataRecord = DataRecord>({
       : root(null, [
           `theme-${config.theme}`,
           `density-${config.density}`,
-          config.sticky_header && 'sticky',
+          config.stickyHeader && 'sticky',
         ]),
+    className,
     classNames.root,
   );
   const scrollerClass = cx(root('scroller'), classNames.tableWrapper);
   const tableClass = cx(
-    className,
     table(null, [
       config.bordered && 'bordered',
       config.striped && 'striped',
@@ -120,21 +188,24 @@ export function ReactDatatable<R extends DataRecord = DataRecord>({
           id={id}
           config={config}
           lengthMenu={{
-            before: menuBefore,
-            after: menuAfter,
-            hasMenu,
-            options: config.length_menu,
+            label: config.language.lengthMenu,
             pageSize: state.pageSize,
-            allValue: dynamic ? total_record : records.length,
+            showAll: config.showAllOption,
+            allLabel: config.language.all,
+            allValue,
+            ariaLabel: config.language.aria.pageSize,
             onChange: actions.setPageSize,
           }}
           filter={{
-            placeholder: config.language.filter,
+            placeholder: config.language.searchPlaceholder,
+            label: config.language.aria.search,
             value: state.filter,
             onChange: actions.setFilter,
+            debounce: searchDebounce,
           }}
           exportButtons={{
-            extraButtons,
+            extraButtons: p.showExtraButtons ? extraButtons : undefined,
+            actions: toolbarActions,
             onExcel: exporter.exportExcel,
             onCsv: exporter.exportCsv,
             onPrint: exporter.exportPrint,
@@ -145,11 +216,10 @@ export function ReactDatatable<R extends DataRecord = DataRecord>({
           style={styles.tableWrapper}
           id={id ? `${id}-table-body` : ''}
         >
-          <table className={tableClass} style={styles.table} id={id}>
+          <table className={tableClass} style={styles.table} id={id || undefined}>
             <TableHead
               columns={columns}
               sort={state.sort}
-              className={tHeadClassName}
               onSort={(column) => {
                 actions.toggleSort(column.key, pages);
               }}
@@ -158,11 +228,11 @@ export function ReactDatatable<R extends DataRecord = DataRecord>({
               columns={columns}
               records={data.pageRecords}
               rowIndexOf={rowIndexOf}
-              keyColumn={config.key_column}
+              rowKey={p.rowKey}
               loading={loading}
-              loadingText={config.language.loading_text}
-              noDataText={config.language.no_data_text}
-              onRowClicked={onRowClicked}
+              loadingText={config.language.loading}
+              noDataText={config.language.noData}
+              onRowClick={p.onRowClick}
               rowClassName={rowClassName}
               rowStyle={rowStyle}
               renderEmpty={renderEmpty}
@@ -176,11 +246,12 @@ export function ReactDatatable<R extends DataRecord = DataRecord>({
           info={info}
           basic={{
             language: config.language.pagination,
-            showFirst: config.show_first,
-            showLast: config.show_last,
+            showFirst: config.showFirst,
+            showLast: config.showLast,
             isFirst,
             isLast,
             pageNumber: page,
+            inputLabel: config.language.aria.pageInput,
             inputValue: state.tempPage ?? page,
             onFirst: () => {
               actions.goToPage(1, pages);
@@ -212,5 +283,17 @@ export function ReactDatatable<R extends DataRecord = DataRecord>({
     </StylingContext.Provider>
   );
 }
+
+/**
+ * jQuery-DataTables-style table: pagination, sorting, search and export from one component.
+ * Pass a `ref` to get a `DatatableHandle` (reset, setPage, exportCsv, ...).
+ */
+export const ReactDatatable = forwardRef(ReactDatatableInner) as (<
+  R extends DataRecord = DataRecord,
+>(
+  props: ReactDatatableProps<R> & { ref?: Ref<DatatableHandle> },
+) => ReactElement) & { displayName?: string };
+
+ReactDatatable.displayName = 'ReactDatatable';
 
 export default ReactDatatable;

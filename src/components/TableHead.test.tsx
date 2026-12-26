@@ -1,13 +1,14 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { TableHead } from './TableHead';
-import { type Column } from '../types';
+import { normalizeColumns } from '../config/normalizeProps';
+import type { DataRecord } from '../types';
 
-const columns: Column[] = [
-  { key: 'name', text: 'Name', sortable: true, TrOnlyClassName: 'th-x' },
-  { key: 'address', text: 'Address' },
-  { key: 'postcode', text: 'Postcode', sortable: true, align: 'center' },
-];
+const columns = normalizeColumns<DataRecord>([
+  { key: 'name', header: 'Name', sortable: true, headerClassName: 'th-x' },
+  { key: 'address', header: 'Address' },
+  { key: 'postcode', header: 'Postcode', sortable: true, align: 'center' },
+]);
 
 function renderHead(props: Partial<Parameters<typeof TableHead>[0]> = {}) {
   const onSort = vi.fn();
@@ -75,5 +76,22 @@ describe('TableHead', () => {
     fireEvent.keyDown(th('Postcode'), { key: 'a' });
     expect(onSort).toHaveBeenCalledTimes(2);
     expect(onSort).toHaveBeenLastCalledWith(columns[2]);
+  });
+
+  it('renders a JSX header and applies minWidth', () => {
+    const { container } = render(
+      <table>
+        <TableHead
+          columns={normalizeColumns([
+            { key: 'a', header: <em>Amount</em>, minWidth: 120, width: '30%' },
+          ])}
+          sort={false}
+          onSort={vi.fn()}
+        />
+      </table>,
+    );
+    const th = container.querySelector('th')!;
+    expect(th.querySelector('em')).toHaveTextContent('Amount');
+    expect(th).toHaveStyle({ minWidth: '120px', width: '30%' });
   });
 });

@@ -6,6 +6,7 @@ import { sortRecords } from '../utils/sort';
 
 export interface UseTableDataOptions<R extends DataRecord> {
   records: R[];
+  /** All columns, hidden ones included (they can be the sort column but are never searched). */
   columns: Column<R>[];
   /** Server-side mode: records are shown as-is and `totalRecord` drives pagination. */
   dynamic: boolean;
@@ -34,6 +35,7 @@ export interface TableData<R extends DataRecord> {
 
 function sortStatic<R extends DataRecord>(
   records: R[],
+  columns: Column<R>[],
   sort: SortState | false,
   onSort: UseTableDataOptions<R>['onSort'],
 ): R[] {
@@ -42,7 +44,8 @@ function sortStatic<R extends DataRecord>(
     const result: unknown = onSort(sort.column, records, sort.order);
     return Array.isArray(result) ? (result as R[]) : [];
   }
-  return sortRecords(records, sort);
+  const column = sort ? columns.find((c) => c.key === sort.column) : undefined;
+  return sortRecords(records, sort, column?.sortValue);
 }
 
 /** Derives the visible rows and paging numbers from records + table state. */
@@ -57,10 +60,11 @@ export function useTableData<R extends DataRecord>({
   pageNumber,
   onSort,
 }: UseTableDataOptions<R>): TableData<R> {
-  const processedRecords = useMemo(
-    () => (dynamic ? records : filterRecords(sortStatic(records, sort, onSort), columns, filter)),
-    [dynamic, records, columns, filter, sort, onSort],
-  );
+  const processedRecords = useMemo(() => {
+    if (dynamic) return records;
+    const searchable = columns.filter((column) => !column.hidden);
+    return filterRecords(sortStatic(records, columns, sort, onSort), searchable, filter);
+  }, [dynamic, records, columns, filter, sort, onSort]);
 
   return useMemo(() => {
     const total = dynamic ? totalRecord : processedRecords.length;

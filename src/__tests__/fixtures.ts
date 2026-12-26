@@ -75,10 +75,10 @@ export const records: Rec[] = names.map((name, i) => ({
 }));
 
 export const columns: Column[] = [
-  { key: 'name', text: 'Name', sortable: true },
-  { key: 'address', text: 'Address', sortable: false },
-  { key: 'postcode', text: 'Postcode', sortable: true },
-  { key: 'rating', text: 'Rating', sortable: true },
+  { key: 'name', header: 'Name', sortable: true },
+  { key: 'address', header: 'Address', sortable: false },
+  { key: 'postcode', header: 'Postcode', sortable: true },
+  { key: 'rating', header: 'Rating', sortable: true },
 ];
 
 export function makeRecords(n: number): Rec[] {

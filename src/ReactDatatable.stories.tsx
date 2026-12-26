@@ -3,16 +3,22 @@ import { fn } from '@storybook/test';
 import { type CSSProperties, useCallback, useEffect, useRef, useState } from 'react';
 import { type Restaurant, restaurants } from './__fixtures__/restaurants';
 import { ReactDatatable } from './ReactDatatable';
-import type { Column, ReactDatatableProps, TableChangeEvent } from './types';
+import type {
+  Column,
+  DatatableHandle,
+  ReactDatatableProps,
+  SortState,
+  TableStateSnapshot,
+} from './types';
 
 const baseColumns: Column<Restaurant>[] = [
-  { key: 'name', text: 'Name', className: 'name', align: 'left', sortable: true },
-  { key: 'address', text: 'Address', className: 'address', align: 'left', sortable: true },
-  { key: 'postcode', text: 'Postcode', className: 'postcode', sortable: true },
-  { key: 'rating', text: 'Rating', className: 'rating', align: 'left', sortable: true },
+  { key: 'name', header: 'Name', className: 'name', align: 'left', sortable: true },
+  { key: 'address', header: 'Address', className: 'address', align: 'left', sortable: true },
+  { key: 'postcode', header: 'Postcode', className: 'postcode', sortable: true },
+  { key: 'rating', header: 'Rating', className: 'rating', align: 'left', sortable: true },
   {
     key: 'type_of_food',
-    text: 'Type of Food',
+    header: 'Type of Food',
     className: 'type_of_food',
     align: 'left',
     sortable: true,
@@ -29,64 +35,58 @@ const meta = {
   args: {
     columns: baseColumns,
     records: restaurants,
-    config: {
-      page_size: 10,
-      length_menu: [10, 20, 50],
-      button: { excel: false, print: false, csv: false },
-    },
+    config: { lengthMenu: [10, 20, 50] },
     onChange: fn(),
     onPageChange: fn(),
-    onRowClicked: fn(),
+    onRowClick: fn(),
   },
   argTypes: {
     columns: {
       description:
-        'Column definitions: `key`, `text`, `sortable`, `align`, `width`, `className`, optional `cell` renderer and `exportValue`.',
+        'Column definitions: `key` (dotted paths allowed), `header`, `sortable`, `align`, `width`, `hidden`, `searchable`, `exportable`, `cell`, `sortValue`, `searchValue`, `exportValue`.',
       control: false,
     },
     records: {
-      description: 'Rows to display. In `dynamic` mode these are rendered as-is (one page).',
+      description: 'Rows to display. With `serverSide` these are rendered as-is (one page).',
       control: 'object',
     },
     config: {
       description:
-        'Table configuration. Nested `button`, `language` and `language.pagination` objects are deep-merged with the defaults.',
+        'Table configuration. Nested `export`, `language` (and its `pagination`, `export`, `aria`) are deep-merged with the defaults.',
       control: 'object',
     },
-    dynamic: {
+    serverSide: {
       description:
-        'Server-side mode: the table does not filter/sort/paginate locally; use `onChange` to fetch data and `total_record` for pagination.',
+        'Server-side mode: the table does not filter/sort/paginate locally; use `onChange` to fetch data and `totalRecords` for pagination.',
       control: 'boolean',
     },
-    total_record: {
-      description: 'Total number of records on the server (used only when `dynamic` is true).',
+    totalRecords: {
+      description: 'Total number of records on the server (used only with `serverSide`).',
       control: 'number',
     },
     loading: {
-      description: 'Shows the loading row (`config.language.loading_text`).',
+      description: 'Shows the loading row (`config.language.loading`).',
       control: 'boolean',
     },
-    extraButtons: {
-      description: 'Extra toolbar buttons, rendered when `config.button.extra` is true.',
-      control: false,
-    },
-    id: { description: 'DOM id of the `<table>` element.', control: 'text' },
-    className: { description: 'Class applied to the `<table>` element.', control: 'text' },
-    tHeadClassName: { description: 'Class applied to the `<thead>` element.', control: 'text' },
+    extraButtons: { description: 'Extra toolbar buttons.', control: false },
+    toolbarActions: { description: 'Free-form content at the end of the toolbar.', control: false },
+    id: { description: 'DOM id of the `<table>` (default: a unique `useId()`).', control: 'text' },
+    className: { description: 'Class applied to the root container.', control: 'text' },
     onChange: {
       description:
-        'Called with the new `{ filter_value, page_number, page_size, sort_order }` after any filter, sort, page or page-size change.',
+        'Called with the new `{ search, page, pageSize, sort }` and `{ reason }` after any change.',
       table: { category: 'Events' },
     },
     onPageChange: {
-      description: 'Called with `{ previous_page, current_page }` when the page changes.',
+      description: 'Called with `{ previousPage, page }` when the page changes.',
       table: { category: 'Events' },
     },
-    onRowClicked: {
-      description: 'Called with `(event, record, rowIndex)` when a body row is clicked.',
+    onRowClick: {
+      description:
+        'Called with `(event, record, rowIndex)` when a row is clicked or activated with Enter/Space.',
       table: { category: 'Events' },
     },
-    onSort: {
+    sortFn: {
       description: 'Custom client-side sort: `(column, records, order) => sortedRecords`.',
       control: false,
       table: { category: 'Events' },
@@ -102,22 +102,17 @@ type Story = StoryObj<typeof meta>;
 export const Basic: Story = {
   args: {
     config: {
-      page_size: 10,
-      length_menu: [10, 20, 50],
-      filename: 'restaurants',
-      button: { excel: true, print: true, csv: true },
+      lengthMenu: [10, 20, 50],
+      export: { excel: true, print: true, csv: true, filename: 'restaurants' },
     },
   },
 };
 
-/** Numbered pagination (`pagination: 'advance'`) with five rows per page. */
-export const AdvancePagination: Story = {
+/** Numbered pagination (`pagination: 'advanced'`) with five rows per page. */
+export const AdvancedPagination: Story = {
   args: {
-    config: {
-      page_size: 5,
-      length_menu: [5, 10, 25],
-      pagination: 'advance',
-    },
+    defaultPageSize: 5,
+    config: { lengthMenu: [5, 10, 25], pagination: 'advanced' },
   },
 };
 
@@ -135,7 +130,7 @@ const customColumns: Column<Restaurant>[] = [
   ...baseColumns.filter((column) => column.key !== 'rating' && column.key !== 'type_of_food'),
   {
     key: 'rating',
-    text: 'Rating',
+    header: 'Rating',
     sortable: true,
     align: 'left',
     cell: (record) => (
@@ -148,7 +143,7 @@ const customColumns: Column<Restaurant>[] = [
   },
   {
     key: 'action',
-    text: 'Action',
+    header: 'Action',
     width: 100,
     align: 'left',
     sortable: false,
@@ -178,7 +173,7 @@ const customColumns: Column<Restaurant>[] = [
         </button>
       </>
     ),
-    exportValue: () => '',
+    exportable: false,
   },
 ];
 
@@ -189,11 +184,7 @@ const customColumns: Column<Restaurant>[] = [
 export const CustomCells: Story = {
   args: {
     columns: customColumns,
-    config: {
-      page_size: 10,
-      filename: 'restaurants',
-      button: { excel: true, csv: true, print: true },
-    },
+    config: { export: { excel: true, csv: true, print: true, filename: 'restaurants' } },
   },
 };
 
@@ -205,15 +196,15 @@ interface ServerResponse {
 }
 
 /** Simulates a backend: filters, sorts and slices the fixture. */
-function queryServer(query: TableChangeEvent): ServerResponse {
-  const needle = query.filter_value.trim().toLowerCase();
+function queryServer(query: TableStateSnapshot): ServerResponse {
+  const needle = query.search.trim().toLowerCase();
   let rows = needle
     ? restaurants.filter((row) =>
         Object.values(row).some((value) => String(value).toLowerCase().includes(needle)),
       )
     : [...restaurants];
 
-  const sort = query.sort_order;
+  const { sort } = query;
   if (sort) {
     const direction = sort.order === 'desc' ? -1 : 1;
     rows = [...rows].sort((a, b) => {
@@ -226,13 +217,13 @@ function queryServer(query: TableChangeEvent): ServerResponse {
     });
   }
 
-  const start = (query.page_number - 1) * query.page_size;
-  return { records: rows.slice(start, start + query.page_size), total: rows.length };
+  const start = (query.page - 1) * query.pageSize;
+  return { records: rows.slice(start, start + query.pageSize), total: rows.length };
 }
 
 type ServerSideTableProps = Pick<
   ReactDatatableProps<Restaurant>,
-  'columns' | 'config' | 'onChange' | 'onPageChange' | 'onRowClicked'
+  'columns' | 'config' | 'onChange' | 'onPageChange' | 'onRowClick'
 >;
 
 function ServerSideTable({ columns, config, onChange, ...rest }: ServerSideTableProps) {
@@ -242,7 +233,7 @@ function ServerSideTable({ columns, config, onChange, ...rest }: ServerSideTable
   const timer = useRef<ReturnType<typeof setTimeout>>();
 
   /** Schedules a "request"; state is only updated when the response arrives. */
-  const request = useCallback((query: TableChangeEvent) => {
+  const request = useCallback((query: TableStateSnapshot) => {
     clearTimeout(timer.current);
     timer.current = setTimeout(() => {
       const response = queryServer(query);
@@ -253,11 +244,10 @@ function ServerSideTable({ columns, config, onChange, ...rest }: ServerSideTable
   }, []);
 
   // Initial load (`loading` already starts as true).
-  const initialPageSize = config?.page_size ?? 10;
   useEffect(() => {
-    request({ filter_value: '', page_number: 1, page_size: initialPageSize, sort_order: false });
+    request({ search: '', page: 1, pageSize: 10, sort: false });
     return () => clearTimeout(timer.current);
-  }, [request, initialPageSize]);
+  }, [request]);
 
   return (
     <ReactDatatable<Restaurant>
@@ -265,11 +255,11 @@ function ServerSideTable({ columns, config, onChange, ...rest }: ServerSideTable
       columns={columns}
       config={config}
       records={records}
-      dynamic
-      total_record={total}
+      serverSide
+      totalRecords={total}
       loading={loading}
-      onChange={(query) => {
-        onChange?.(query);
+      onChange={(query, meta) => {
+        onChange?.(query, meta);
         setLoading(true);
         request(query);
       }}
@@ -278,12 +268,13 @@ function ServerSideTable({ columns, config, onChange, ...rest }: ServerSideTable
 }
 
 /**
- * Server-side mode (`dynamic`): the wrapper fetches each page from a simulated server
- * (~400ms latency) in `onChange`, and passes `total_record` and `loading`.
+ * Server-side mode (`serverSide`): the wrapper fetches each page from a simulated server
+ * (~400ms latency) in `onChange`, and passes `totalRecords` and `loading`. Typing in the search
+ * is debounced (300ms by default in server-side mode), so one request is sent per pause.
  */
 export const ServerSide: Story = {
   args: {
-    config: { page_size: 10, length_menu: [5, 10, 20] },
+    config: { lengthMenu: [5, 10, 20] },
   },
   render: (args) => (
     <ServerSideTable
@@ -291,7 +282,7 @@ export const ServerSide: Story = {
       config={args.config}
       onChange={args.onChange}
       onPageChange={args.onPageChange}
-      onRowClicked={args.onRowClicked}
+      onRowClick={args.onRowClick}
     />
   ),
 };
@@ -303,7 +294,7 @@ export const Loading: Story = {
   },
 };
 
-/** No records: shows `language.no_data_text`. */
+/** No records: shows `language.noData`. */
 export const Empty: Story = {
   args: {
     records: [],
@@ -317,25 +308,23 @@ export const Empty: Story = {
 export const CustomLanguage: Story = {
   args: {
     config: {
-      page_size: 10,
       language: {
-        length_menu: 'Mostrar _MENU_ registros por página',
-        filter: 'Buscar registros...',
-        info: 'Mostrando _START_ a _END_ de _TOTAL_ registros',
-        no_data_text: 'No se encontraron registros',
+        lengthMenu: 'Mostrar _MENU_ registros por página',
+        searchPlaceholder: 'Buscar registros...',
+        info: ({ start, end, total }) => `Mostrando ${start} a ${end} de ${total} registros`,
+        all: 'Todos',
+        noData: 'No se encontraron registros',
         pagination: { previous: 'Anterior', next: 'Siguiente' },
+        aria: { search: 'Buscar', pageSize: 'Registros por página', pageInput: 'Página _PAGE_' },
       },
     },
   },
 };
 
-/** Custom toolbar buttons via `extraButtons` (requires `config.button.extra: true`). */
+/** Custom toolbar buttons via `extraButtons` (shown whenever the array is non-empty). */
 export const ExtraButtons: Story = {
   args: {
-    config: {
-      page_size: 10,
-      button: { extra: true, csv: true },
-    },
+    config: { export: { csv: true } },
     extraButtons: [
       {
         title: 'Refresh data',
@@ -362,11 +351,80 @@ export const ExtraButtons: Story = {
 /** Table only: filter, length menu and info text hidden. */
 export const MinimalUI: Story = {
   args: {
+    config: { showSearch: false, lengthMenu: false, showInfo: false },
+  },
+};
+
+/** Toolbar content via `toolbarActions` (any JSX). */
+export const ToolbarActions: Story = {
+  args: {
+    config: { export: { csv: true } },
+    toolbarActions: (
+      <button type="button" style={actionButton} onClick={fn()}>
+        + New restaurant
+      </button>
+    ),
+  },
+};
+
+function ControlledTable(props: Pick<ReactDatatableProps<Restaurant>, 'columns' | 'onChange'>) {
+  const ref = useRef<DatatableHandle>(null);
+  const [page, setPage] = useState(1);
+  const [sort, setSort] = useState<SortState | false>({ column: 'rating', order: 'desc' });
+  const [search, setSearch] = useState('');
+  return (
+    <>
+      <p style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+        <code>
+          page={page} sort={sort ? `${sort.column} ${sort.order}` : 'none'} search=&quot;{search}
+          &quot;
+        </code>
+        <button type="button" onClick={() => setPage(1)}>
+          Page 1
+        </button>
+        <button type="button" onClick={() => ref.current?.reset()}>
+          Reset (ref)
+        </button>
+        <button type="button" onClick={() => ref.current?.exportCsv()}>
+          Export CSV (ref)
+        </button>
+      </p>
+      <ReactDatatable<Restaurant>
+        ref={ref}
+        columns={props.columns}
+        records={restaurants}
+        page={page}
+        sort={sort}
+        search={search}
+        defaultSort={{ column: 'rating', order: 'desc' }}
+        onChange={(state, meta) => {
+          props.onChange?.(state, meta);
+          setPage(state.page);
+          setSort(state.sort);
+          setSearch(state.search);
+        }}
+      />
+    </>
+  );
+}
+
+/**
+ * Controlled `page`, `sort` and `search` held in parent state (as you would for URL sync), plus
+ * the `ref` handle (`reset()`, `exportCsv()`).
+ */
+export const Controlled: Story = {
+  render: (args) => <ControlledTable columns={args.columns} onChange={args.onChange} />,
+};
+
+/** 1.x snake_case props and config keep working (with one deprecation warning each in dev). */
+export const Legacy1xConfig: Story = {
+  args: {
     config: {
-      page_size: 10,
-      show_filter: false,
-      show_length_menu: false,
-      show_info: false,
+      page_size: 5,
+      length_menu: [5, 10],
+      show_filter: true,
+      button: { csv: true },
+      language: { filter: 'Search (1.x key)...' },
     },
   },
 };

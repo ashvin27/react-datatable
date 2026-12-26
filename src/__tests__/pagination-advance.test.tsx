@@ -41,7 +41,12 @@ describe('advance pagination', () => {
     expect(item(container, 'Next').className).toBe(
       'asrt-pagination__item asrt-pagination__item--disabled',
     );
-    expect(onPageChange).toHaveBeenCalledWith({ previous_page: 1, current_page: 3 });
+    expect(onPageChange).toHaveBeenCalledWith({
+      previousPage: 1,
+      page: 3,
+      previous_page: 1,
+      current_page: 3,
+    });
   });
 
   it('clicking the active page is a no-op', () => {

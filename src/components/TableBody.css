@@ -52,6 +52,12 @@
   cursor: pointer;
 }
 
+/* Clickable rows are focusable (`onRowClick`) and activate with Enter/Space */
+.asrt .asrt-table__row--clickable:focus-visible {
+  outline: 2px solid var(--asrt-accent);
+  outline-offset: -2px;
+}
+
 /* Alignment (`column.align`) */
 .asrt .asrt-table__cell--align-left,
 .asrt .asrt-table__header-cell--align-left {

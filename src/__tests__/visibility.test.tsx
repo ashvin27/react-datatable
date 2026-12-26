@@ -31,7 +31,7 @@ describe('visibility flags', () => {
   it('header renders nothing when length menu, filter and buttons are all hidden', () => {
     const { container } = renderTable({ config: { show_length_menu: false, show_filter: false } });
     expect(container.querySelector('.asrt-toolbar')).toBeNull();
-    expect(container.querySelector('#as-react-datatable-table-head')).toBeNull();
+    expect(container.querySelector('[id$="-table-head"]')).toBeNull();
   });
 
   it('header still renders when only a button is enabled', () => {

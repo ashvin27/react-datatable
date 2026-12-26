@@ -1,5 +1,6 @@
 import { type ReactNode } from 'react';
 import { type Column, type DataRecord } from '../types';
+import { getValue } from '../utils/cellValue';
 import { bem } from './bem';
 import { cx } from './cx';
 import { mergeStyles, resolvePerRecord, useStyling } from './styling';
@@ -27,7 +28,7 @@ export function TableCell<R extends DataRecord = DataRecord>({
   const { classNames, styles } = useStyling();
   const content = column.cell
     ? column.cell(record, rowIndex)
-    : renderValue(record[column.key] as unknown);
+    : renderValue(getValue(record, column.key));
   const className = cx(
     b('cell', [column.align && `align-${column.align}`]),
     resolvePerRecord(column.className, record, rowIndex),

@@ -135,7 +135,7 @@ describe('styling', () => {
         '.asrt-footer__end',
         '.asrt-footer__nav',
         '.asrt-info',
-        'ul.asrt-pagination.asrt-pagination--advance',
+        'ul.asrt-pagination.asrt-pagination--advanced',
         'li.asrt-pagination__item.asrt-pagination__item--active',
         'li.asrt-pagination__item.asrt-pagination__item--disabled',
         'a.asrt-pagination__link',
@@ -214,10 +214,10 @@ describe('styling', () => {
       expect(sel(container, 'tbody td')).toHaveClass('asrt-table__cell--align-center');
     });
 
-    it('appends a custom table className to the BEM classes', () => {
-      const { container } = renderTable({ className: 'tw-table' });
+    it('appends classNames.table to the table BEM classes', () => {
+      const { container } = renderTable({ classNames: { table: 'tw-table' } });
       expect(sel(container, 'table').className).toBe(
-        'tw-table asrt-table asrt-table--bordered asrt-table--striped asrt-table--hover',
+        'asrt-table asrt-table--bordered asrt-table--striped asrt-table--hover tw-table',
       );
     });
   });

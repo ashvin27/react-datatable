@@ -1,16 +1,16 @@
 import { type KeyboardEvent } from 'react';
-import { type Column, type DataRecord, type SortState } from '../types';
+import type { ResolvedColumn } from '../config/normalizeProps';
+import { type DataRecord, type SortState } from '../types';
 import { bem } from './bem';
 import { cx } from './cx';
 import { SortIcon } from './icons';
 import { mergeStyles, useSlot, useStyling } from './styling';
 
 export interface TableHeadProps<R extends DataRecord = DataRecord> {
-  columns: Column<R>[];
+  columns: ResolvedColumn<R>[];
   sort: SortState | false;
-  className?: string;
   /** Called only for sortable columns. */
-  onSort: (column: Column<R>) => void;
+  onSort: (column: ResolvedColumn<R>) => void;
 }
 
 const b = bem('asrt-table');
@@ -18,17 +18,16 @@ const b = bem('asrt-table');
 export function TableHead<R extends DataRecord = DataRecord>({
   columns,
   sort,
-  className,
   onSort,
 }: TableHeadProps<R>) {
   const { classNames, styles, icons } = useStyling();
-  const thead = useSlot('thead', [b('head'), className]);
+  const thead = useSlot('thead', b('head'));
   const headerRow = useSlot('headerRow', b('head-row'));
 
   return (
     <thead className={thead.className} style={thead.style}>
       <tr className={headerRow.className} style={headerRow.style}>
-        {columns.map((column) => {
+        {columns.map((column, index) => {
           const sortable = Boolean(column.sortable);
           const order = sortable && sort && sort.column === column.key ? sort.order : undefined;
           const classes =
@@ -39,20 +38,20 @@ export function TableHead<R extends DataRecord = DataRecord>({
                 column.align && `align-${column.align}`,
               ]),
               column.headerClassName,
-              column.TrOnlyClassName,
               classNames.th,
             ) || undefined;
-          const key = column.key || column.text;
+          const key = column.key || index;
           const style = mergeStyles(
             styles.th,
             column.width != null ? { width: column.width } : undefined,
+            column.minWidth != null ? { minWidth: column.minWidth } : undefined,
             column.headerStyle,
           );
 
           if (!sortable) {
             return (
               <th key={key} className={classes} style={style}>
-                {column.text}
+                {column.header}
               </th>
             );
           }
@@ -64,9 +63,9 @@ export function TableHead<R extends DataRecord = DataRecord>({
             }
           };
 
-          let icon = icons.sort_none ?? <SortIcon />;
-          if (order === 'asc') icon = icons.sort_asc ?? <SortIcon order="asc" />;
-          if (order === 'desc') icon = icons.sort_desc ?? <SortIcon order="desc" />;
+          let icon = icons.sortNone ?? <SortIcon />;
+          if (order === 'asc') icon = icons.sortAsc ?? <SortIcon order="asc" />;
+          if (order === 'desc') icon = icons.sortDesc ?? <SortIcon order="desc" />;
 
           return (
             <th
@@ -80,7 +79,7 @@ export function TableHead<R extends DataRecord = DataRecord>({
               }}
               onKeyDown={handleKeyDown}
             >
-              {column.text}
+              {column.header}
               <span className={b('sort-icon')} aria-hidden="true">
                 {icon}
               </span>

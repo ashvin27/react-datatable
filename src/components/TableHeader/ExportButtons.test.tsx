@@ -1,18 +1,21 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { ExportButtons } from './ExportButtons';
-import { type ButtonConfig, type ExtraButton } from '../../types';
+import { type ReactNode } from 'react';
+import { type ExportConfig, type ExtraButton } from '../../types';
 import { defaultConfig } from '../../config/defaultConfig';
 
-const none: ButtonConfig = { excel: false, csv: false, print: false, extra: false };
+type Buttons = Pick<ExportConfig, 'excel' | 'csv' | 'print'>;
+const none: Buttons = { excel: false, csv: false, print: false };
 
-function setup(button: Partial<ButtonConfig>, extraButtons?: ExtraButton[]) {
+function setup(buttons: Partial<Buttons>, extraButtons?: ExtraButton[], actions?: ReactNode) {
   const handlers = { onExcel: vi.fn(), onCsv: vi.fn(), onPrint: vi.fn() };
   const utils = render(
     <ExportButtons
-      button={{ ...none, ...button }}
-      labels={defaultConfig.language.button}
+      buttons={{ ...none, ...buttons }}
+      labels={defaultConfig.language.export}
       extraButtons={extraButtons}
+      actions={actions}
       {...handlers}
     />,
   );
@@ -40,17 +43,13 @@ describe('ExportButtons', () => {
     expect(onPrint).toHaveBeenCalledTimes(1);
   });
 
-  it('extra buttons are gated by button.extra', () => {
+  it('renders extra buttons whenever they are given', () => {
     const onClick = vi.fn();
     const onDoubleClick = vi.fn();
     const extra: ExtraButton[] = [
       { className: 'btn x-btn', title: 'Extra', children: <span>Go</span>, onClick, onDoubleClick },
     ];
-    const a = setup({}, extra);
-    expect(screen.queryByTitle('Extra')).toBeNull();
-    a.unmount();
-
-    setup({ extra: true }, extra);
+    setup({}, extra);
     const btn = screen.getByTitle('Extra');
     expect(btn.className).toBe('btn x-btn');
     expect(btn).toHaveTextContent('Go');
@@ -60,10 +59,15 @@ describe('ExportButtons', () => {
     expect(onDoubleClick).toHaveBeenCalledTimes(1);
   });
 
-  it('extra button default className/title', () => {
-    setup({ extra: true }, [{}]);
-    expect(screen.getByTitle('Export to PDF').className).toBe(
-      'asrt-export__button asrt-export__button--extra',
-    );
+  it('extra button default className, and no made-up title', () => {
+    const { tools } = setup({}, [{}]);
+    const btn = tools.querySelector('button')!;
+    expect(btn.className).toBe('asrt-export__button asrt-export__button--extra');
+    expect(btn).not.toHaveAttribute('title');
+  });
+
+  it('renders toolbar actions after the buttons', () => {
+    const { tools } = setup({ csv: true }, undefined, <a href="/new">New</a>);
+    expect(tools.lastElementChild).toHaveTextContent('New');
   });
 });

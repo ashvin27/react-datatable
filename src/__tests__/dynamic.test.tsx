@@ -1,7 +1,7 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { screen, fireEvent } from '@testing-library/react';
 import { renderTable, records, columnTexts, infoText, bodyRows } from './fixtures';
-import type { DataRecord, TableChangeEvent } from '../index';
+import type { ChangeMeta, DataRecord, TableChangeEvent } from '../index';
 
 const pageRecs = records.slice(0, 3).reverse(); // charlie, Bravo, alpha
 
@@ -75,11 +75,21 @@ describe('dynamic mode', () => {
 
   describe('onChange', () => {
     const setup = () => {
-      const onChange = vi.fn<(data: TableChangeEvent) => void>();
+      const onChange = vi.fn<(data: TableChangeEvent, meta: ChangeMeta) => void>();
       const utils = renderTable({ dynamic: true, records: pageRecs, total_record: 100, onChange });
       return { onChange, ...utils };
     };
-    const keys = ['filter_value', 'page_number', 'page_size', 'sort_order'];
+    // New camelCase keys plus the deprecated 1.x keys.
+    const keys = [
+      'search',
+      'page',
+      'pageSize',
+      'sort',
+      'filter_value',
+      'page_number',
+      'page_size',
+      'sort_order',
+    ];
 
     it('is not called on mount', () => {
       const { onChange } = setup();
@@ -91,6 +101,7 @@ describe('dynamic mode', () => {
       fireEvent.click(screen.getByText('Next'));
       expect(onChange).toHaveBeenCalledTimes(1);
       expect(Object.keys(onChange.mock.calls[0]![0]).sort()).toEqual([...keys].sort());
+      expect(onChange.mock.calls[0]![1]).toEqual({ reason: 'page' });
     });
 
     it('fires on sort', () => {
@@ -99,8 +110,45 @@ describe('dynamic mode', () => {
       expect(onChange).toHaveBeenCalledTimes(1);
     });
 
-    it('fires on filter', () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('fires on filter after the 300ms server-side debounce', () => {
+      vi.useFakeTimers();
       const { onChange } = setup();
+      const input = screen.getByPlaceholderText('Search in records...');
+      fireEvent.change(input, { target: { value: 'a' } });
+      fireEvent.change(input, { target: { value: 'ab' } });
+      expect(input).toHaveValue('ab');
+      expect(onChange).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(300);
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ search: 'ab' }), {
+        reason: 'search',
+      });
+    });
+
+    it('Enter commits the search immediately', () => {
+      vi.useFakeTimers();
+      const { onChange } = setup();
+      const input = screen.getByPlaceholderText('Search in records...');
+      fireEvent.change(input, { target: { value: 'a' } });
+      fireEvent.keyDown(input, { key: 'Enter' });
+      expect(onChange).toHaveBeenCalledTimes(1);
+      vi.advanceTimersByTime(300);
+      expect(onChange).toHaveBeenCalledTimes(1);
+    });
+
+    it('searchDebounce: 0 fires on every keystroke', () => {
+      const onChange = vi.fn();
+      renderTable({
+        serverSide: true,
+        records: pageRecs,
+        totalRecords: 100,
+        onChange,
+        config: { searchDebounce: 0 },
+      });
       fireEvent.change(screen.getByPlaceholderText('Search in records...'), {
         target: { value: 'a' },
       });
@@ -116,19 +164,28 @@ describe('dynamic mode', () => {
     it('payload reflects the new state after the action', () => {
       const { onChange, container } = setup();
       fireEvent.click(screen.getByText('Next'));
-      expect(onChange).toHaveBeenLastCalledWith({
-        filter_value: '',
-        page_number: 2,
-        page_size: 10,
-        sort_order: false,
-      });
+      expect(onChange).toHaveBeenLastCalledWith(
+        {
+          search: '',
+          page: 2,
+          pageSize: 10,
+          sort: false,
+          filter_value: '',
+          page_number: 2,
+          page_size: 10,
+          sort_order: false,
+        },
+        { reason: 'page' },
+      );
       fireEvent.click(screen.getByText('Name', { selector: 'th' }));
       expect(onChange).toHaveBeenLastCalledWith(
         expect.objectContaining({ page_number: 2, sort_order: { column: 'name', order: 'asc' } }),
+        { reason: 'sort' },
       );
       fireEvent.change(container.querySelector('select')!, { target: { value: '50' } });
       expect(onChange).toHaveBeenLastCalledWith(
         expect.objectContaining({ page_number: 1, page_size: 50 }),
+        { reason: 'pageSize' },
       );
     });
   });

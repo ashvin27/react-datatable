@@ -1,15 +1,17 @@
 import { type ReactNode } from 'react';
-import { type ButtonConfig, type ButtonLanguage, type ExtraButton } from '../../types';
+import { type ExportConfig, type ExportLanguage, type ExtraButton } from '../../types';
 import { bem } from '../bem';
 import { cx } from '../cx';
 import { CsvIcon, ExcelIcon, PrintIcon } from '../icons';
 import { useSlot, useStyling } from '../styling';
 
 export interface ExportButtonsProps {
-  button: ButtonConfig;
+  buttons: Pick<ExportConfig, 'excel' | 'csv' | 'print'>;
   /** Titles / accessible labels of the built-in buttons. */
-  labels: ButtonLanguage;
+  labels: ExportLanguage;
   extraButtons?: ExtraButton[];
+  /** Free-form content rendered after every button. */
+  actions?: ReactNode;
   onExcel: () => void;
   onCsv: () => void;
   onPrint: () => void;
@@ -24,9 +26,10 @@ const orDefault = (value: string | undefined, fallback: string): string =>
   value === undefined || value === '' ? fallback : value;
 
 export function ExportButtons({
-  button,
+  buttons: button,
   labels,
   extraButtons,
+  actions,
   onExcel,
   onCsv,
   onPrint,
@@ -55,7 +58,7 @@ export function ExportButtons({
       {button.excel ? builtIn('excel', labels.excel, icons.excel ?? <ExcelIcon />, onExcel) : null}
       {button.csv ? builtIn('csv', labels.csv, icons.csv ?? <CsvIcon />, onCsv) : null}
       {button.print ? builtIn('print', labels.print, icons.print ?? <PrintIcon />, onPrint) : null}
-      {button.extra && extraButtons
+      {extraButtons
         ? extraButtons.map((extra, index) => (
             <button
               // Extra buttons have no stable identity; their order is the identity.
@@ -64,7 +67,7 @@ export function ExportButtons({
               // A custom className fully replaces the built-in button classes.
               className={orDefault(extra.className, btnClass('extra'))}
               style={styles.button}
-              title={orDefault(extra.title, 'Export to PDF')}
+              title={extra.title === '' ? undefined : extra.title}
               onClick={extra.onClick}
               onDoubleClick={extra.onDoubleClick}
             >
@@ -72,6 +75,7 @@ export function ExportButtons({
             </button>
           ))
         : null}
+      {actions}
     </div>
   );
 }

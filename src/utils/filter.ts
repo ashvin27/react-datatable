@@ -1,4 +1,5 @@
 import type { Column, DataRecord } from '../types';
+import { getValue } from './cellValue';
 
 /** Searchable text for primitive values and Dates; null for nullish values and other objects. */
 function searchText(value: unknown): string | null {
@@ -11,20 +12,23 @@ function searchText(value: unknown): string | null {
 }
 
 /**
- * Case-insensitive substring match of `query` against each column's `record[column.key]`.
- * 0 and false are matchable values. An empty or whitespace-only query returns a copy of all records.
+ * Case-insensitive substring match of `query` against each searchable column's value
+ * (`column.searchValue(record)`, else the `key` value). Columns with `searchable: false` are
+ * skipped. 0 and false are matchable values. An empty or whitespace-only query returns a copy of
+ * all records.
  */
 export function filterRecords<R extends DataRecord>(
   records: readonly R[],
-  columns: readonly Pick<Column<R>, 'key'>[],
+  columns: readonly Pick<Column<R>, 'key' | 'searchable' | 'searchValue'>[],
   query: string,
 ): R[] {
   if (query.trim() === '') return records.slice();
   const needle = query.toLowerCase();
+  const searchable = columns.filter((column) => column.searchable !== false);
   return records.filter((record) =>
-    columns.some((column) => {
-      const text = searchText(record[column.key]);
-      return text?.toLowerCase().includes(needle) ?? false;
+    searchable.some((column) => {
+      const value = column.searchValue ? column.searchValue(record) : getValue(record, column.key);
+      return searchText(value)?.toLowerCase().includes(needle) ?? false;
     }),
   );
 }

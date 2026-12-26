@@ -6,11 +6,11 @@ import { ReactDatatable } from './ReactDatatable';
 import type { Column, TableConfig } from './types';
 
 const columns: Column<Restaurant>[] = [
-  { key: 'name', text: 'Name', sortable: true },
-  { key: 'address', text: 'Address', sortable: true },
-  { key: 'postcode', text: 'Postcode', sortable: true },
-  { key: 'rating', text: 'Rating', sortable: true, align: 'right' },
-  { key: 'type_of_food', text: 'Type of Food', sortable: true },
+  { key: 'name', header: 'Name', sortable: true },
+  { key: 'address', header: 'Address', sortable: true },
+  { key: 'postcode', header: 'Postcode', sortable: true },
+  { key: 'rating', header: 'Rating', sortable: true, align: 'right' },
+  { key: 'type_of_food', header: 'Type of Food', sortable: true },
 ];
 
 /**
@@ -19,9 +19,8 @@ const columns: Column<Restaurant>[] = [
  * render overrides.
  */
 const baseConfig = {
-  page_size: 8,
-  length_menu: [8, 16, 32],
-  button: { excel: true, csv: true, print: true },
+  lengthMenu: [8, 16, 32],
+  export: { excel: true, csv: true, print: true },
 } satisfies TableConfig;
 
 const meta = {
@@ -32,8 +31,9 @@ const meta = {
     columns,
     records: restaurants,
     config: baseConfig,
+    defaultPageSize: 8,
     onChange: fn(),
-    onRowClicked: fn(),
+    onRowClick: fn(),
   },
 } satisfies Meta<typeof ReactDatatable<Restaurant>>;
 
@@ -65,7 +65,7 @@ export const Auto: Story = {
 
 /** `config.density: 'compact'`, without stripes. */
 export const Compact: Story = {
-  args: { config: { ...baseConfig, page_size: 16, density: 'compact', striped: false } },
+  args: { defaultPageSize: 16, config: { ...baseConfig, density: 'compact', striped: false } },
 };
 
 /** `config.density: 'comfortable'`, no vertical borders. */
@@ -73,10 +73,11 @@ export const Comfortable: Story = {
   args: { config: { ...baseConfig, density: 'comfortable', bordered: false } },
 };
 
-/** `config.sticky_header`: the header stays visible while the table scrolls (height from `--asrt-sticky-max-height`). */
+/** `config.stickyHeader`: the header stays visible while the table scrolls (height from `--asrt-sticky-max-height`). */
 export const StickyHeader: Story = {
   args: {
-    config: { page_size: 50, length_menu: [25, 50], sticky_header: true },
+    defaultPageSize: 50,
+    config: { lengthMenu: [25, 50], stickyHeader: true },
     styles: { root: { ['--asrt-sticky-max-height' as string]: '360px' } },
   },
 };
@@ -103,7 +104,7 @@ export const CustomTokens: Story = {
  * They have no default declaration, so they also work when set on an ancestor, as here.
  */
 export const ComponentTokens: Story = {
-  args: { config: { ...baseConfig, pagination: 'advance' } },
+  args: { config: { ...baseConfig, pagination: 'advanced' } },
   decorators: [
     (Story) => (
       <div
@@ -153,10 +154,10 @@ const utilityCss = `
 export const UnstyledWithClassNames: Story = {
   args: {
     unstyled: true,
-    className: 'demo-table',
-    config: { ...baseConfig, pagination: 'advance', button: { csv: true } },
+    config: { ...baseConfig, pagination: 'advanced', export: { csv: true } },
     classNames: {
       root: 'demo-root',
+      table: 'demo-table',
       toolbar: 'demo-toolbar',
       filterInput: 'demo-input',
       button: 'demo-button',
@@ -204,15 +205,15 @@ export const CustomIconsAndRenderers: Story = {
   args: {
     config: {
       ...baseConfig,
-      button: { excel: true, csv: true },
-      language: { button: { excel: 'Download .xls', csv: 'Download .csv' } },
+      export: { excel: true, csv: true },
+      language: { export: { excel: 'Download .xls', csv: 'Download .csv' } },
     },
     icons: {
       excel: <span>XLS</span>,
       csv: <span>CSV</span>,
-      sort_asc: <span>↑</span>,
-      sort_desc: <span>↓</span>,
-      sort_none: <span>↕</span>,
+      sortAsc: <span>↑</span>,
+      sortDesc: <span>↓</span>,
+      sortNone: <span>↕</span>,
       first: <span>«</span>,
       previous: <span>‹</span>,
       next: <span>›</span>,

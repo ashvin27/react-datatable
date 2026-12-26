@@ -10,6 +10,8 @@ export interface BasicPaginationProps {
   isFirst: boolean;
   isLast: boolean;
   pageNumber: number;
+  /** Accessible label of the page input; `_PAGE_` is replaced by the current page. */
+  inputLabel: string;
   /** Value shown in the page input (the pending typed value, or the current page). */
   inputValue: string | number;
   onFirst: () => void;
@@ -28,6 +30,7 @@ export function BasicPagination({
   isFirst,
   isLast,
   pageNumber,
+  inputLabel,
   inputValue,
   onFirst,
   onPrevious,
@@ -57,7 +60,7 @@ export function BasicPagination({
             className={b('input')}
             type="text"
             inputMode="numeric"
-            aria-label={`Page ${String(pageNumber)}`}
+            aria-label={inputLabel.replace(/_PAGE_/g, String(pageNumber))}
             value={inputValue}
             onChange={(event) => {
               onInputChange(event.target.value);

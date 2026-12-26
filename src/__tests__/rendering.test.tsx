@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
-import { screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { renderTable, records, columns, bodyRows, columnTexts, infoText } from './fixtures';
-import type { DataRecord, ReactDatatableProps } from '../index';
+import ReactDatatable, { type DataRecord, type ReactDatatableProps } from '../index';
 
 describe('rendering', () => {
   it('renders column headers in order', () => {
@@ -28,20 +28,32 @@ describe('rendering', () => {
     );
   });
 
-  it('applies a custom className', () => {
+  // 2.0: `className` goes on the root container (it used to go on the <table>).
+  it('applies a custom className to the root', () => {
     const { container } = renderTable({ className: 'my-table' });
+    expect(container.firstElementChild).toHaveClass('asrt', 'my-table');
     expect(container.querySelector('table')!.className).toBe(
-      'my-table asrt-table asrt-table--bordered asrt-table--striped asrt-table--hover',
+      'asrt-table asrt-table--bordered asrt-table--striped asrt-table--hover',
     );
   });
 
-  it('derives ids from the default id', () => {
-    const { container } = renderTable();
-    expect(container.querySelector('table')!.id).toBe('as-react-datatable');
-    expect(container.querySelector('#as-react-datatable-container')).toHaveClass('asrt');
-    expect(container.querySelector('#as-react-datatable-table-head')).toHaveClass('asrt-toolbar');
-    expect(container.querySelector('#as-react-datatable-table-body')).toHaveClass('asrt__scroller');
-    expect(container.querySelector('#as-react-datatable-table-foot')).toHaveClass('asrt-footer');
+  // 2.0: the default id comes from useId(), so two tables never share ids.
+  it('derives ids from a unique default id', () => {
+    const { container } = render(
+      <>
+        <ReactDatatable columns={columns} records={records} />
+        <ReactDatatable columns={columns} records={records} />
+      </>,
+    );
+    const [first, second] = Array.from(container.querySelectorAll('table'));
+    expect(first!.id).not.toBe('');
+    expect(first!.id).not.toBe(second!.id);
+    const byId = (suffix: string) =>
+      container.ownerDocument.getElementById(`${first!.id}${suffix}`);
+    expect(byId('-container')).toHaveClass('asrt');
+    expect(byId('-table-head')).toHaveClass('asrt-toolbar');
+    expect(byId('-table-body')).toHaveClass('asrt__scroller');
+    expect(byId('-table-foot')).toHaveClass('asrt-footer');
   });
 
   it('derives ids from a custom id', () => {

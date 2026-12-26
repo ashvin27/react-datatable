@@ -23,31 +23,41 @@ describe('fixed legacy bugs (formerly pinned quirks)', () => {
     const onChange = vi.fn();
     const { container } = renderTable({ onChange });
     fireEvent.click(screen.getByText('Next'));
-    expect(onChange).toHaveBeenLastCalledWith({
-      filter_value: '',
-      page_number: 2,
-      page_size: 10,
-      sort_order: false,
-    });
+    expect(onChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        filter_value: '',
+        page_number: 2,
+        page_size: 10,
+        sort_order: false,
+      }),
+      { reason: 'page' },
+    );
     fireEvent.click(screen.getByText('Next'));
-    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ page_number: 3 }));
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ page_number: 3 }), {
+      reason: 'page',
+    });
     fireEvent.change(screen.getByPlaceholderText('Search in records...'), {
       target: { value: 'a' },
     });
     expect(onChange).toHaveBeenLastCalledWith(
       expect.objectContaining({ filter_value: 'a', page_number: 1 }),
+      { reason: 'search' },
     );
     fireEvent.change(container.querySelector('select')!, { target: { value: '25' } });
     expect(onChange).toHaveBeenLastCalledWith(
       expect.objectContaining({ page_size: 25, filter_value: 'a', page_number: 1 }),
+      { reason: 'pageSize' },
     );
     fireEvent.click(screen.getByText('Name', { selector: 'th' }));
-    expect(onChange).toHaveBeenLastCalledWith({
-      filter_value: 'a',
-      page_number: 1,
-      page_size: 25,
-      sort_order: { column: 'name', order: 'asc' },
-    });
+    expect(onChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        filter_value: 'a',
+        page_number: 1,
+        page_size: 25,
+        sort_order: { column: 'name', order: 'asc' },
+      }),
+      { reason: 'sort' },
+    );
     expect(onChange).toHaveBeenCalledTimes(5);
   });
 
@@ -115,7 +125,9 @@ describe('fixed legacy bugs (formerly pinned quirks)', () => {
     const onChange = vi.fn();
     renderTable({ onChange, config: { show_filter: false } });
     fireEvent.click(screen.getAllByText('Next')[1]!);
-    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ sort_order: false }));
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ sort_order: false }), {
+      reason: 'page',
+    });
   });
 
   it('JSX cells never export as "[object Object]"', async () => {

@@ -1,4 +1,5 @@
 import type { SortState } from '../types';
+import { getValue } from './cellValue';
 
 /**
  * Ascending comparator replicating lodash's internal `compareAscending`
@@ -45,18 +46,20 @@ function sortKey(value: unknown): unknown {
 
 /**
  * Stable, non-mutating sort by `sort.column`. Any order other than 'desc' sorts ascending.
- * Returns a shallow copy when `sort` is false or has no column.
+ * `accessor` supplies the compared value (default: `getValue(record, sort.column)`, which
+ * understands dotted paths). Returns a shallow copy when `sort` is false or has no column.
  */
-export function sortRecords<R>(records: readonly R[], sort: SortState | false): R[] {
+export function sortRecords<R>(
+  records: readonly R[],
+  sort: SortState | false,
+  accessor?: (record: R) => unknown,
+): R[] {
   if (!sort || !sort.column) return records.slice();
   const { column } = sort;
+  const read = accessor ?? ((record: R) => getValue(record, column));
   const multiplier = sort.order === 'desc' ? -1 : 1;
   return records
-    .map((item, index) => ({
-      item,
-      index,
-      criteria: sortKey((item as Record<string, unknown> | null | undefined)?.[column]),
-    }))
+    .map((item, index) => ({ item, index, criteria: sortKey(read(item)) }))
     .sort((a, b) => compareAscending(a.criteria, b.criteria) * multiplier || a.index - b.index)
     .map((entry) => entry.item);
 }

@@ -8,34 +8,36 @@ import { LengthMenu, type LengthMenuProps } from './LengthMenu';
 export interface TableHeaderProps {
   id: string;
   config: ResolvedTableConfig;
-  lengthMenu: LengthMenuProps;
+  lengthMenu: Omit<LengthMenuProps, 'options'>;
   filter: FilterInputProps;
-  exportButtons: Omit<ExportButtonsProps, 'button' | 'labels'>;
+  exportButtons: Omit<ExportButtonsProps, 'buttons' | 'labels'>;
 }
 
 const b = bem('asrt-toolbar');
 
 export function TableHeader({ id, config, lengthMenu, filter, exportButtons }: TableHeaderProps) {
   const toolbar = useSlot('toolbar', b());
-  const { button } = config;
-  const hasExtraButtons = button.extra && (exportButtons.extraButtons?.length ?? 0) > 0;
+  const { export: exportConfig, lengthMenu: options } = config;
+  const hasExtras =
+    (exportButtons.extraButtons?.length ?? 0) > 0 ||
+    (exportButtons.actions !== undefined && exportButtons.actions !== null);
   const visible =
-    config.show_length_menu ||
-    config.show_filter ||
-    button.excel ||
-    button.csv ||
-    button.print ||
-    hasExtraButtons;
+    options !== false ||
+    config.showSearch ||
+    exportConfig.excel ||
+    exportConfig.csv ||
+    exportConfig.print ||
+    hasExtras;
   if (!visible) return null;
 
   return (
     <div className={toolbar.className} style={toolbar.style} id={id ? `${id}-table-head` : ''}>
       <div className={b('start')}>
-        {config.show_length_menu ? <LengthMenu {...lengthMenu} /> : null}
+        {options !== false ? <LengthMenu {...lengthMenu} options={options} /> : null}
       </div>
       <div className={b('end')}>
-        {config.show_filter ? <FilterInput {...filter} /> : null}
-        <ExportButtons button={button} labels={config.language.button} {...exportButtons} />
+        {config.showSearch ? <FilterInput {...filter} /> : null}
+        <ExportButtons buttons={exportConfig} labels={config.language.export} {...exportButtons} />
       </div>
     </div>
   );

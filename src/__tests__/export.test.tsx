@@ -45,15 +45,16 @@ describe('export buttons', () => {
     expect(container.querySelector('.asrt-export')!.children).toHaveLength(3);
   });
 
-  it('extraButtons render only when button.extra is true', () => {
+  // 2.0: extraButtons no longer need `button.extra: true`; an explicit legacy `extra: false` still hides them.
+  it('extraButtons render whenever given, unless the legacy button.extra is false', () => {
     const onClick = vi.fn();
     const extraButtons = [
       { className: 'btn x-btn', title: 'Extra', children: <span>Go</span>, onClick },
     ];
-    const a = renderTable({ extraButtons });
+    const a = renderTable({ extraButtons, config: { button: { extra: false } } });
     expect(screen.queryByTitle('Extra')).toBeNull();
     a.unmount();
-    renderTable({ extraButtons, config: { button: { extra: true } } });
+    renderTable({ extraButtons });
     const btn = screen.getByTitle('Extra');
     expect(btn.className).toBe('btn x-btn');
     expect(btn).toHaveTextContent('Go');
@@ -62,11 +63,11 @@ describe('export buttons', () => {
     expect(onClick.mock.calls[0]![0]).toHaveProperty('type', 'click');
   });
 
-  it('extraButtons default className/title', () => {
-    renderTable({ extraButtons: [{ onClick: vi.fn() }], config: { button: { extra: true } } });
-    expect(screen.getByTitle('Export to PDF').className).toBe(
-      'asrt-export__button asrt-export__button--extra',
-    );
+  it('extraButtons default className, and no "Export to PDF" title', () => {
+    const { container } = renderTable({ extraButtons: [{ onClick: vi.fn() }] });
+    const btn = container.querySelector('.asrt-export button')!;
+    expect(btn.className).toBe('asrt-export__button asrt-export__button--extra');
+    expect(btn).not.toHaveAttribute('title');
   });
 });
 

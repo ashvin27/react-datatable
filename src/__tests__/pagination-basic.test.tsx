@@ -61,11 +61,17 @@ describe('basic pagination', () => {
     const onPageChange = vi.fn();
     renderTable({ onPageChange });
     fireEvent.click(screen.getByText('Next'));
-    expect(onPageChange).toHaveBeenLastCalledWith({ previous_page: 1, current_page: 2 });
+    expect(onPageChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ previous_page: 1, current_page: 2 }),
+    );
     fireEvent.click(screen.getByText('Last'));
-    expect(onPageChange).toHaveBeenLastCalledWith({ previous_page: 2, current_page: 3 });
+    expect(onPageChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ previous_page: 2, current_page: 3 }),
+    );
     fireEvent.click(screen.getByText('First'));
-    expect(onPageChange).toHaveBeenLastCalledWith({ previous_page: 3, current_page: 1 });
+    expect(onPageChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ previous_page: 3, current_page: 1 }),
+    );
   });
 
   it('typing in the page input is temporary until Enter', () => {
@@ -94,7 +100,9 @@ describe('basic pagination', () => {
     fireEvent.change(input, { target: { value: '2' } });
     fireEvent.blur(input);
     expect(infoText(container)).toBe('Showing 11 to 20 of 25 entries');
-    expect(onPageChange).toHaveBeenCalledWith({ previous_page: 1, current_page: 2 });
+    expect(onPageChange).toHaveBeenCalledWith(
+      expect.objectContaining({ previous_page: 1, current_page: 2 }),
+    );
   });
 
   it('blur on the current page is a no-op', () => {
@@ -112,7 +120,9 @@ describe('basic pagination', () => {
     fireEvent.keyDown(input, { key: 'Enter' });
     expect(infoText(container)).toBe('Showing 21 to 25 of 25 entries');
     expect(input.value).toBe('3');
-    expect(onPageChange).toHaveBeenLastCalledWith({ previous_page: 1, current_page: 3 });
+    expect(onPageChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ previous_page: 1, current_page: 3 }),
+    );
     fireEvent.change(input, { target: { value: '-4' } });
     fireEvent.blur(input);
     expect(infoText(container)).toBe('Showing 1 to 10 of 25 entries');

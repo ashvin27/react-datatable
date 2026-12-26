@@ -20,6 +20,7 @@ function setup(props: Partial<BasicPaginationProps> = {}) {
         isFirst
         isLast={false}
         pageNumber={1}
+        inputLabel="Page _PAGE_"
         inputValue={1}
         {...handlers}
         {...props}

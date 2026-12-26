@@ -16,6 +16,8 @@ export interface UseExportOptions<R extends DataRecord> {
   columns: readonly Column<R>[];
   /** Base filename without extension; also the print title. */
   filename: string;
+  /** Maps a record to its index in the original `records` prop. */
+  indexOf?: (record: R) => number;
 }
 
 export interface ExportActions {
@@ -29,9 +31,10 @@ export function useExport<R extends DataRecord>({
   records,
   columns,
   filename,
+  indexOf,
 }: UseExportOptions<R>): ExportActions {
   return useMemo(() => {
-    const rows = () => buildExportRows(records, columns);
+    const rows = () => buildExportRows(records, columns, indexOf);
     return {
       exportExcel: () => {
         downloadBlob(excelBlob(toExcelHtml(rows())), `${filename}.xls`);
@@ -44,5 +47,5 @@ export function useExport<R extends DataRecord>({
         printTable(filename, toHtmlTable(rows()));
       },
     };
-  }, [records, columns, filename]);
+  }, [records, columns, filename, indexOf]);
 }

@@ -57,7 +57,7 @@ The stylesheet styles the toolbar, table, sort icons, pagination, loading and em
     striped: true,
     bordered: false, // vertical cell borders
     hover: true,
-    sticky_header: true, // header stays visible; height from --asrt-sticky-max-height
+    stickyHeader: true, // header stays visible; height from --asrt-sticky-max-height
   }}
   {...props}
 />
@@ -78,7 +78,7 @@ Every element has a [BEM](https://getbem.com/naming/) class: one block per compo
 | `asrt-spinner`     | `__icon`, `__text` (default loading content)                                                                                                                                                                                                                                                      |
 | `asrt-footer`      | `__start`, `__end`, `__nav`                                                                                                                                                                                                                                                                       |
 | `asrt-info`        | Info text                                                                                                                                                                                                                                                                                         |
-| `asrt-pagination`  | `--basic` / `--advance`; `__item` (`--active`, `--disabled`, `--input`), `__link`, `__input`                                                                                                                                                                                                      |
+| `asrt-pagination`  | `--basic` / `--advanced`; `__item` (`--active`, `--disabled`, `--input`), `__link`, `__input`                                                                                                                                                                                                     |
 | `asrt-icon`        | `--excel`, `--csv`, `--print`, `--sort-none` / `--sort-asc` / `--sort-desc`; `__up`, `__down` (sort chevrons)                                                                                                                                                                                     |
 
 For example, the active page link is `li.asrt-pagination__item.asrt-pagination__item--active > a.asrt-pagination__link`.
@@ -195,8 +195,8 @@ Both props take an object keyed by table part. `classNames` appends your classes
 ```tsx
 <ReactDatatable
   unstyled
-  className="w-full text-sm"
   classNames={{
+    table: 'w-full text-sm',
     toolbar: 'flex justify-between mb-3',
     filterInput: 'rounded-md border px-3 py-1.5',
     button: 'rounded-md bg-slate-900 px-3 py-1.5 text-white',
@@ -243,9 +243,9 @@ Export and sort icons are inline SVGs (no icon font needed). Replace any icon wi
 <ReactDatatable
   icons={{
     excel: <FileSpreadsheet size={16} />,
-    sort_asc: '▲',
-    sort_desc: '▼',
-    sort_none: '↕',
+    sortAsc: '▲',
+    sortDesc: '▼',
+    sortNone: '↕',
     previous: '‹',
     next: '›',
   }}
@@ -255,7 +255,7 @@ Export and sort icons are inline SVGs (no icon font needed). Replace any icon wi
 />
 ```
 
-Available icon keys: `excel`, `csv`, `print`, `sort_asc`, `sort_desc`, `sort_none`, `first`, `previous`, `next`, `last`.
+Available icon keys: `excel`, `csv`, `print`, `sortAsc`, `sortDesc`, `sortNone`, `first`, `previous`, `next`, `last`.
 
 ## Usage
 
@@ -301,10 +301,8 @@ const records: Restaurant[] = [
 ];
 
 const config: TableConfig = {
-  page_size: 10,
-  length_menu: [10, 20, 50],
-  button: { excel: true, csv: true, print: true, extra: true },
-  sort: { column: 'name', order: 'asc' },
+  lengthMenu: [10, 20, 50],
+  export: { excel: true, csv: true, print: true, filename: 'restaurants' },
 };
 
 export function App() {
@@ -312,22 +310,22 @@ export function App() {
   const deleteRecord = (record: Restaurant) => console.log('Delete Record', record);
 
   const columns: Column<Restaurant>[] = [
-    { key: 'name', text: 'Name', className: 'name', align: 'left', sortable: true },
-    { key: 'address', text: 'Address', className: 'address', align: 'left', sortable: true },
-    { key: 'postcode', text: 'Postcode', className: 'postcode', sortable: true },
+    { key: 'name', header: 'Name', className: 'name', align: 'left', sortable: true },
+    { key: 'address', header: 'Address', className: 'address', align: 'left', sortable: true },
+    { key: 'postcode', header: 'Postcode', className: 'postcode', sortable: true },
     {
       key: 'rating',
-      text: 'Rating',
+      header: 'Rating',
       className: 'rating',
       sortable: true,
       cell: (record) => <strong>{record.rating.toFixed(1)}</strong>,
       // JSX cells can't be exported as text; provide a plain value instead.
       exportValue: (record) => record.rating,
     },
-    { key: 'type_of_food', text: 'Type of Food', className: 'type_of_food', sortable: true },
+    { key: 'type_of_food', header: 'Type of Food', className: 'type_of_food', sortable: true },
     {
       key: 'action',
-      text: 'Action',
+      header: 'Action',
       className: 'action',
       sortable: false,
       cell: (record) => (
@@ -345,7 +343,7 @@ export function App() {
           </button>
         </>
       ),
-      exportValue: () => '',
+      exportable: false, // leave the action column out of CSV/Excel/print
     },
   ];
 
@@ -364,8 +362,9 @@ export function App() {
       config={config}
       records={records}
       columns={columns}
+      defaultSort={{ column: 'name', order: 'asc' }}
       extraButtons={extraButtons}
-      onRowClicked={(event, record, rowIndex) => console.log(record, rowIndex)}
+      onRowClick={(event, record, rowIndex) => console.log(record, rowIndex)}
     />
   );
 }
@@ -373,21 +372,21 @@ export function App() {
 
 ### Server-side mode
 
-Set `dynamic` to render `records` as-is (no client-side sort, filter or pagination). `total_record` drives the page count and the info text, and `onChange` reports the new table state so you can fetch the matching page:
+Set `serverSide` to render `records` as-is (no client-side sort, filter or pagination). `totalRecords` drives the page count and the info text, and `onChange` reports the new table state so you can fetch the matching page. Search typing is debounced (300 ms by default in server-side mode, `config.searchDebounce` to change it; Enter applies immediately), so you get one request per pause, not per keystroke:
 
 ```tsx
 import { useEffect, useState } from 'react';
 import ReactDatatable from '@ashvin27/react-datatable';
-import type { TableChangeEvent } from '@ashvin27/react-datatable';
+import type { TableStateSnapshot } from '@ashvin27/react-datatable';
 
 // `Restaurant` and `columns` as in the example above.
 
 export function ServerTable() {
-  const [query, setQuery] = useState<TableChangeEvent>({
-    filter_value: '',
-    page_number: 1,
-    page_size: 10,
-    sort_order: false,
+  const [query, setQuery] = useState<TableStateSnapshot>({
+    search: '',
+    page: 1,
+    pageSize: 10,
+    sort: false,
   });
   const [rows, setRows] = useState<Restaurant[]>([]);
   const [total, setTotal] = useState(0);
@@ -405,18 +404,65 @@ export function ServerTable() {
 
   return (
     <ReactDatatable
-      dynamic
+      serverSide
       records={rows}
-      total_record={total}
+      totalRecords={total}
       loading={loading}
       columns={columns}
-      onChange={setQuery}
+      onChange={({ search, page, pageSize, sort }) => setQuery({ search, page, pageSize, sort })}
     />
   );
 }
 ```
 
-`onChange` is called from the event handler with the state **after** the action (filter typed, page size changed, column sorted, page navigated). Filtering and page-size changes reset `page_number` to 1.
+`onChange(state, meta)` is called from the event handler with the state **after** the action, and `meta.reason` says what happened (`'search' | 'page' | 'pageSize' | 'sort' | 'reset'`). Searching and page-size changes reset `page` to 1. The finer-grained `onSearchChange`, `onPageSizeChange`, `onSortChange` and `onPageChange` fire alongside it.
+
+### Controlled and uncontrolled state
+
+Every piece of table state works both ways. Leave it alone and the table keeps it (`default*` props set the initial value, once). Pass the controlled prop and the table renders your value and only _requests_ changes through the callbacks, for example to sync with the URL:
+
+| Controlled | Initial value only | Callback           |
+| ---------- | ------------------ | ------------------ |
+| `page`     | `defaultPage`      | `onPageChange`     |
+| `pageSize` | `defaultPageSize`  | `onPageSizeChange` |
+| `sort`     | `defaultSort`      | `onSortChange`     |
+| `search`   | `defaultSearch`    | `onSearchChange`   |
+
+```tsx
+const [sort, setSort] = useState<SortState | false>({ column: 'name', order: 'asc' });
+const [page, setPage] = useState(1);
+
+<ReactDatatable
+  columns={columns}
+  records={records}
+  sort={sort}
+  onSortChange={setSort}
+  page={page}
+  onPageChange={({ page }) => setPage(page)}
+/>;
+```
+
+Changing a `default*` value after mount has no effect (a development warning says so); use the controlled prop instead.
+
+### Ref
+
+Pass a `ref` to drive the table imperatively:
+
+```tsx
+const table = useRef<DatatableHandle>(null);
+
+<button onClick={() => table.current?.reset()}>Clear filters</button>
+<button onClick={() => table.current?.exportCsv()}>Download</button>
+<ReactDatatable ref={table} columns={columns} records={records} />
+```
+
+| Method                                       | Description                                                   |
+| -------------------------------------------- | ------------------------------------------------------------- |
+| `getState()`                                 | `{ search, page, pageSize, sort }` (page clamped to the data) |
+| `reset()`                                    | Back to the `default*` state (`onChange` reason `'reset'`)    |
+| `setPage(n)` / `setPageSize(n)`              | Navigate / change the page size                               |
+| `setSearch(text)` / `setSort(sort \| false)` | Search / sort                                                 |
+| `exportCsv()` / `exportExcel()` / `print()`  | Export, also when the export buttons are hidden               |
 
 # API
 
@@ -434,78 +480,91 @@ const { ReactDatatable } = require('@ashvin27/react-datatable');
 import type { Column, TableConfig } from '@ashvin27/react-datatable';
 ```
 
-Exported types: `ReactDatatableProps`, `Column`, `TableConfig`, `ResolvedTableConfig`, `Language`, `PaginationLanguage`, `ButtonLanguage`, `ButtonConfig`, `TableClassNames`, `TableStyles`, `TableSlot`, `TableIcons`, `TableTheme`, `TableDensity`, `PerRecord`, `ExtraButton`, `TableChangeEvent`, `PageChangeEvent`, `SortState`, `SortOrder`, `PaginationType`, `Align`, `DataRecord`. The resolved `defaultConfig` object is exported too.
+Exported types: `ReactDatatableProps`, `Column`, `ColumnKey`, `TableConfig`, `ResolvedTableConfig`, `ExportConfig`, `Language`, `PaginationLanguage`, `ExportLanguage`, `AriaLanguage`, `InfoParts`, `TableClassNames`, `TableStyles`, `TableSlot`, `TableIcons`, `TableTheme`, `TableDensity`, `PerRecord`, `ExtraButton`, `TableStateSnapshot`, `TableChangeEvent`, `ChangeMeta`, `ChangeReason`, `PageChangeEvent`, `RowClickEvent`, `RowClickHandler`, `DatatableHandle`, `SortState`, `SortOrder`, `PaginationType`, `Align`, `DataRecord`, plus the deprecated `ButtonConfig`, `ButtonLanguage`, `LegacyTableConfig` and `LegacyLanguage`. The frozen `defaultConfig` object is exported too.
 
 ## Props
 
-| Name           | Type                                                     | Default                | Description                                                                                                                                                                                                                                     |
-| -------------- | -------------------------------------------------------- | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| id             | String                                                   | `"as-react-datatable"` | Identifier of the `<table>`; the container and body get `<id>-container` / `<id>-table-body`                                                                                                                                                    |
-| className      | String                                                   |                        | Extra class of the `<table>` element, appended to its `asrt-table` BEM classes (`asrt-table--bordered` / `--striped` / `--hover` come from `config`)                                                                                            |
-| tHeadClassName | String                                                   | `""`                   | Class of the `<thead>` element                                                                                                                                                                                                                  |
-| columns        | `Column[]`                                               | `[]`                   | Column configuration, see [Columns](#columns)                                                                                                                                                                                                   |
-| records        | `Object[]`                                               | `[]`                   | Table records                                                                                                                                                                                                                                   |
-| config         | `TableConfig`                                            |                        | Table configuration, see [Options](#options)                                                                                                                                                                                                    |
-| dynamic        | Boolean                                                  | `false`                | Server-side mode: `records` are rendered as-is and `total_record` drives pagination                                                                                                                                                             |
-| total_record   | Number                                                   | `0`                    | Total number of records on the server (used when `dynamic` is true)                                                                                                                                                                             |
-| loading        | Boolean                                                  | `false`                | Shows `language.loading_text` instead of the rows, e.g. while fetching from the server                                                                                                                                                          |
-| extraButtons   | `ExtraButton[]`                                          |                        | Custom buttons rendered after the export buttons. Each item: `{ className?, title?, children?, onClick?(event), onDoubleClick?(event) }`. Shown only when `config.button.extra` is `true`                                                       |
-| onChange       | `(data: TableChangeEvent) => void`                       |                        | Called on every table action (filter, page size, sort, page change) with the **new** state: `{ filter_value, page_number, page_size, sort_order }`, where `sort_order` is `{ column, order }` or `false`                                        |
-| onPageChange   | `(data: PageChangeEvent) => void`                        |                        | Called after navigating to a different page with `{ previous_page, current_page }`                                                                                                                                                              |
-| onRowClicked   | `(event, record, rowIndex) => void`                      |                        | Called when a row is clicked. `rowIndex` is the record's index in the `records` prop (not its visible position)                                                                                                                                 |
-| onSort         | `(column: string, records: Object[], order) => Object[]` |                        | Custom sort for client-side mode. Receives the sort column key, the records and `"asc"`/`"desc"`, and must return the sorted array. Replaces the built-in sort (which compares numeric strings as numbers and other strings case-insensitively) |
-| classNames     | `TableClassNames`                                        | `{}`                   | Extra classes per table part, see [`classNames` and `styles`](#classnames-and-styles)                                                                                                                                                           |
-| styles         | `TableStyles`                                            | `{}`                   | Inline styles per table part                                                                                                                                                                                                                    |
-| unstyled       | Boolean                                                  | `false`                | Render the BEM classes with no theme applied: the root gets `asrt-unstyled` instead of `asrt`, so `styles.css` does not match                                                                                                                   |
-| icons          | `Partial<TableIcons>`                                    |                        | Replace the export, sort and pagination icons                                                                                                                                                                                                   |
-| rowClassName   | String \| `(record, index) => string`                    |                        | Class of each body row                                                                                                                                                                                                                          |
-| rowStyle       | Object \| `(record, index) => CSSProperties`             |                        | Inline style of each body row                                                                                                                                                                                                                   |
-| renderEmpty    | `() => ReactNode`                                        |                        | Replaces the "no rows" content (`language.no_data_text`)                                                                                                                                                                                        |
-| renderLoading  | `() => ReactNode`                                        |                        | Replaces the loading content (spinner + `language.loading_text`)                                                                                                                                                                                |
+| Name             | Type                                         | Default            | Description                                                                                                                                             |
+| ---------------- | -------------------------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| columns          | `Column[]`                                   | `[]`               | Column configuration, see [Columns](#columns)                                                                                                           |
+| records          | `Object[]`                                   | `[]`               | Table records                                                                                                                                           |
+| config           | `TableConfig`                                |                    | Table configuration, see [Options](#options)                                                                                                            |
+| rowKey           | String \| `(record, index) => Key`           | `"id"`             | Unique key of each row: a record property (dotted paths allowed) or a function. Missing or duplicate keys get a development warning and a fallback key  |
+| id               | String                                       | unique (`useId()`) | Id of the `<table>`; the container, toolbar, body and footer get `<id>-container`, `<id>-table-head`, `<id>-table-body`, `<id>-table-foot`              |
+| className        | String                                       |                    | Extra class of the root container (use `classNames.table` for the `<table>`)                                                                            |
+| serverSide       | Boolean                                      | `false`            | Server-side mode: `records` are rendered as-is and `totalRecords` drives pagination                                                                     |
+| totalRecords     | Number                                       | `0`                | Total number of records on the server (with `serverSide`)                                                                                               |
+| loading          | Boolean                                      | `false`            | Shows `language.loading` instead of the rows                                                                                                            |
+| page             | Number                                       |                    | Controlled 1-based page, see [Controlled and uncontrolled state](#controlled-and-uncontrolled-state)                                                    |
+| defaultPage      | Number                                       | `1`                | Initial page                                                                                                                                            |
+| pageSize         | Number                                       |                    | Controlled page size                                                                                                                                    |
+| defaultPageSize  | Number                                       | `10`               | Initial page size                                                                                                                                       |
+| sort             | `{ column, order }` \| `false`               |                    | Controlled sort (`false` = unsorted)                                                                                                                    |
+| defaultSort      | `{ column, order }` \| `false`               | `false`            | Initial sort                                                                                                                                            |
+| search           | String                                       |                    | Controlled search text                                                                                                                                  |
+| defaultSearch    | String                                       | `""`               | Initial search text                                                                                                                                     |
+| onChange         | `(state, meta) => void`                      |                    | Called on every change with the **new** `{ search, page, pageSize, sort }` and `{ reason }`                                                             |
+| onPageChange     | `({ previousPage, page }) => void`           |                    | Called after navigating to a different page                                                                                                             |
+| onPageSizeChange | `(pageSize) => void`                         |                    | Called after the page size changes                                                                                                                      |
+| onSortChange     | `(sort) => void`                             |                    | Called after the sort changes                                                                                                                           |
+| onSearchChange   | `(search) => void`                           |                    | Called after the (debounced) search text changes                                                                                                        |
+| onRowClick       | `(event, record, rowIndex) => void`          |                    | Called when a row is clicked, or focused and activated with Enter/Space (rows become focusable). `rowIndex` is the record's index in the `records` prop |
+| sortFn           | `(column, records, order) => Object[]`       |                    | Custom sort for client-side mode; must return the sorted array. Replaces the built-in sort (numeric strings as numbers, other strings case-insensitive) |
+| toolbarActions   | `ReactNode`                                  |                    | Content rendered at the end of the toolbar                                                                                                              |
+| extraButtons     | `ExtraButton[]`                              |                    | Buttons rendered after the export buttons: `{ className?, title?, children?, onClick?(event), onDoubleClick?(event) }`                                  |
+| classNames       | `TableClassNames`                            | `{}`               | Extra classes per table part, see [`classNames` and `styles`](#classnames-and-styles)                                                                   |
+| styles           | `TableStyles`                                | `{}`               | Inline styles per table part                                                                                                                            |
+| unstyled         | Boolean                                      | `false`            | Render the BEM classes with no theme applied: the root gets `asrt-unstyled` instead of `asrt`                                                           |
+| icons            | `Partial<TableIcons>`                        |                    | Replace the export, sort and pagination icons                                                                                                           |
+| rowClassName     | String \| `(record, index) => string`        |                    | Class of each body row                                                                                                                                  |
+| rowStyle         | Object \| `(record, index) => CSSProperties` |                    | Inline style of each body row                                                                                                                           |
+| renderEmpty      | `() => ReactNode`                            |                    | Replaces the "no rows" content (`language.noData`)                                                                                                      |
+| renderLoading    | `() => ReactNode`                            |                    | Replaces the loading content (spinner + `language.loading`)                                                                                             |
+| ref              | `Ref<DatatableHandle>`                       |                    | Imperative handle, see [Ref](#ref)                                                                                                                      |
 
 ## Options
 
-Pass these in the `config` prop. All are optional. `button`, `language`, `language.pagination` and `language.button` are deep-merged with the defaults, so you can override a single key.
+Pass these in the `config` prop. All are optional. `export` and `language` (with its `pagination`, `export` and `aria`) are deep-merged with the defaults, so you can override a single key.
 
-| Name             | Type                           | Default                                                    | Description                                                                                      |
-| ---------------- | ------------------------------ | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| key_column       | String                         | `"id"`                                                     | Record property used as the React key of each row                                                |
-| button           | Object                         | `{ excel: false, print: false, csv: false, extra: false }` | Enable the Excel, CSV and print export buttons, and `extra` to show `extraButtons`               |
-| filename         | String                         | `"table"`                                                  | Export filename (without extension); also the print window title                                 |
-| language         | Object                         | see below                                                  | UI strings                                                                                       |
-| length_menu      | Number[]                       | `[10, 25, 50, 75, 100]`                                    | Options of the page-size `select` (an "All" option is always appended)                           |
-| page_size        | Number                         | `10`                                                       | Initial number of rows per page                                                                  |
-| sort             | `{ column, order }` \| `false` | `false` (no initial sort)                                  | Initial sort; `order` is `"asc"` or `"desc"`                                                     |
-| pagination       | String                         | `"basic"`                                                  | Pagination type: `"basic"` (first/previous/page input/next/last) or `"advance"` (numbered pages) |
-| show_filter      | Boolean                        | `true`                                                     | Show the filter input                                                                            |
-| show_first       | Boolean                        | `true`                                                     | Show the "First" button (basic pagination)                                                       |
-| show_info        | Boolean                        | `true`                                                     | Show the info text                                                                               |
-| show_last        | Boolean                        | `true`                                                     | Show the "Last" button (basic pagination)                                                        |
-| show_length_menu | Boolean                        | `true`                                                     | Show the page-size menu                                                                          |
-| show_pagination  | Boolean                        | `true`                                                     | Show the pagination                                                                              |
-| theme            | String                         | `"light"`                                                  | Bundled theme palette: `"light"`, `"dark"` or `"auto"` (root modifier `asrt--theme-*`)           |
-| density          | String                         | `"normal"`                                                 | `"compact"`, `"normal"` or `"comfortable"` (root modifier `asrt--density-*`)                     |
-| striped          | Boolean                        | `true`                                                     | Striped rows (`asrt-table--striped`)                                                             |
-| bordered         | Boolean                        | `true`                                                     | Vertical cell borders (`asrt-table--bordered`)                                                   |
-| hover            | Boolean                        | `true`                                                     | Row hover highlight (`asrt-table--hover`)                                                        |
-| sticky_header    | Boolean                        | `false`                                                    | Keep the header visible while the table scrolls (root modifier `asrt--sticky`)                   |
+| Name           | Type                | Default                                                         | Description                                                                                     |
+| -------------- | ------------------- | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| export         | Object              | `{ excel: false, csv: false, print: false, filename: "table" }` | Show the Excel, CSV and print buttons; `filename` (no extension) is also the print window title |
+| language       | Object              | see below                                                       | UI strings                                                                                      |
+| lengthMenu     | Number[] \| `false` | `[10, 25, 50, 75, 100]`                                         | Options of the page-size `select`; `false` hides it                                             |
+| showAllOption  | Boolean             | `true`                                                          | Append an "All" option (`language.all`) to the page-size `select`                               |
+| showSearch     | Boolean             | `true`                                                          | Show the search input                                                                           |
+| searchDebounce | Number (ms)         | `0`, or `300` with `serverSide`                                 | Delay before typing in the search applies; Enter applies immediately                            |
+| showInfo       | Boolean             | `true`                                                          | Show the info text                                                                              |
+| showPagination | Boolean             | `true`                                                          | Show the pagination                                                                             |
+| showFirst      | Boolean             | `true`                                                          | Show the "First" button (basic pagination)                                                      |
+| showLast       | Boolean             | `true`                                                          | Show the "Last" button (basic pagination)                                                       |
+| pagination     | String              | `"basic"`                                                       | `"basic"` (first/previous/page input/next/last) or `"advanced"` (numbered pages)                |
+| theme          | String              | `"light"`                                                       | Bundled theme palette: `"light"`, `"dark"` or `"auto"` (root modifier `asrt--theme-*`)          |
+| density        | String              | `"normal"`                                                      | `"compact"`, `"normal"` or `"comfortable"` (root modifier `asrt--density-*`)                    |
+| striped        | Boolean             | `true`                                                          | Striped rows (`asrt-table--striped`)                                                            |
+| bordered       | Boolean             | `true`                                                          | Vertical cell borders (`asrt-table--bordered`)                                                  |
+| hover          | Boolean             | `true`                                                          | Row hover highlight (`asrt-table--hover`)                                                       |
+| stickyHeader   | Boolean             | `false`                                                         | Keep the header visible while the table scrolls (root modifier `asrt--sticky`)                  |
 
 ### Language
 
-| Key          | Default                                                                | Description                                                    |
-| ------------ | ---------------------------------------------------------------------- | -------------------------------------------------------------- |
-| length_menu  | `"Show _MENU_ records per page"`                                       | `_MENU_` is replaced by the page-size `select`                 |
-| filter       | `"Search in records..."`                                               | Placeholder of the filter input                                |
-| info         | `"Showing _START_ to _END_ of _TOTAL_ entries"`                        | `_START_`, `_END_` and `_TOTAL_` are replaced with the numbers |
-| pagination   | `{ first: "First", previous: "Previous", next: "Next", last: "Last" }` | Pagination button labels                                       |
-| no_data_text | `"No rows found"`                                                      | Shown when there are no rows                                   |
-| loading_text | `"Loading..."`                                                         | Shown while `loading` is true                                  |
-| button       | `{ excel: "Export to Excel", csv: "Export to CSV", print: "Print" }`   | Titles and accessible labels of the export buttons             |
+| Key               | Default                                                                                                       | Description                                                                           |
+| ----------------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| lengthMenu        | `"Show _MENU_ records per page"`                                                                              | `_MENU_` is replaced by the page-size `select`; or `(select) => ReactNode`            |
+| searchPlaceholder | `"Search in records..."`                                                                                      | Placeholder of the search input                                                       |
+| info              | `"Showing _START_ to _END_ of _TOTAL_ entries"`                                                               | `_START_`, `_END_`, `_TOTAL_` are replaced; or `({ start, end, total }) => ReactNode` |
+| all               | `"All"`                                                                                                       | Label of the "All" page-size option                                                   |
+| pagination        | `{ first: "First", previous: "Previous", next: "Next", last: "Last" }`                                        | Pagination button labels                                                              |
+| noData            | `"No rows found"`                                                                                             | Shown when there are no rows                                                          |
+| loading           | `"Loading..."`                                                                                                | Shown while `loading` is true                                                         |
+| export            | `{ excel: "Export to Excel", csv: "Export to CSV", print: "Print" }`                                          | Titles and accessible labels of the export buttons                                    |
+| aria              | `{ search: "Search", pageSize: "Records per page", pageInput: "Page _PAGE_", pagination: "Page navigation" }` | Accessible labels of controls without visible text                                    |
 
 ```ts
 const config: TableConfig = {
   language: {
-    filter: 'Search...',
+    searchPlaceholder: 'Search...',
+    info: ({ start, end, total }) => `${start}–${end} of ${total}`,
     pagination: { previous: '‹', next: '›' }, // first/last keep their defaults
   },
 };
@@ -513,24 +572,66 @@ const config: TableConfig = {
 
 ## Columns
 
-| Name            | Type                                         | Default | Description                                                                                                                                                                            |
-| --------------- | -------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| key             | String                                       |         | Record property displayed in the cell; also the sort and filter key                                                                                                                    |
-| text            | String                                       |         | Header text                                                                                                                                                                            |
-| sortable        | Boolean                                      | `false` | Whether clicking (or pressing Enter/Space on) the header sorts by this column                                                                                                          |
-| align           | String                                       |         | Alignment of the header and body cells (`left`, `center`, `right`), applied as `--align-<align>` modifiers on `asrt-table__header-cell` / `asrt-table__cell`                           |
-| width           | String \| Number                             |         | Header cell width; numbers are pixels, strings are used as-is (e.g. `"30%"`)                                                                                                           |
-| className       | String \| `(record, index) => string`        |         | Class of the body cells (use `headerClassName` for the header)                                                                                                                         |
-| style           | Object \| `(record, index) => CSSProperties` |         | Inline style of the body cells                                                                                                                                                         |
-| headerClassName | String                                       |         | Class of the header cell only                                                                                                                                                          |
-| headerStyle     | Object                                       |         | Inline style of the header cell (merged after `width`)                                                                                                                                 |
-| TrOnlyClassName | String                                       |         | Legacy alias of `headerClassName` (both are applied)                                                                                                                                   |
-| cell            | `(record, index) => ReactNode`               |         | Custom cell renderer (any JSX). `index` is the record's index in the `records` prop                                                                                                    |
-| exportValue     | `(record, index) => string \| number`        |         | Plain value used by Excel/CSV/print export. Without it, export uses a string/number `cell` result (HTML stripped), otherwise `record[key]`. JSX is never exported as `[object Object]` |
+| Name            | Type                                         | Default | Description                                                                                                                                                                 |
+| --------------- | -------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| key             | String                                       |         | Column id and default value: the record property shown, sorted, searched and exported. Autocompletes the record's keys; a dotted path (`"author.name"`) reads nested values |
+| header          | `ReactNode`                                  |         | Header content (any JSX)                                                                                                                                                    |
+| sortable        | Boolean                                      | `false` | Whether clicking (or pressing Enter/Space on) the header sorts by this column                                                                                               |
+| align           | String                                       |         | Alignment of the header and body cells (`left`, `center`, `right`), applied as `--align-<align>` modifiers                                                                  |
+| width           | String \| Number                             |         | Header cell width; numbers are pixels, strings are used as-is (e.g. `"30%"`)                                                                                                |
+| minWidth        | String \| Number                             |         | Header cell minimum width                                                                                                                                                   |
+| hidden          | Boolean                                      | `false` | Leave the column out of rendering, search and export (it can still be the sort column)                                                                                      |
+| searchable      | Boolean                                      | `true`  | Include the column in the search                                                                                                                                            |
+| exportable      | Boolean                                      | `true`  | Include the column in CSV/Excel/print export                                                                                                                                |
+| cell            | `(record, index) => ReactNode`               |         | Custom cell renderer (any JSX). `index` is the record's index in the `records` prop                                                                                         |
+| sortValue       | `(record) => unknown`                        |         | Value compared when sorting (e.g. for computed columns)                                                                                                                     |
+| searchValue     | `(record) => unknown`                        |         | Value matched by the search                                                                                                                                                 |
+| exportValue     | `(record, index) => string \| number`        |         | Plain export value. Without it, export uses a string/number `cell` result (HTML stripped), otherwise the `key` value. JSX is never exported as `[object Object]`            |
+| exportHeader    | String                                       |         | Export header text; defaults to `header` when it is a string, otherwise `key`                                                                                               |
+| className       | String \| `(record, index) => string`        |         | Class of the body cells (use `headerClassName` for the header)                                                                                                              |
+| style           | Object \| `(record, index) => CSSProperties` |         | Inline style of the body cells                                                                                                                                              |
+| headerClassName | String                                       |         | Class of the header cell                                                                                                                                                    |
+| headerStyle     | Object                                       |         | Inline style of the header cell (merged after `width` / `minWidth`)                                                                                                         |
 
 Exports include all sorted and filtered records (not only the current page).
 
-## Upgrading to 2.0 (markup and styling changes)
+## Upgrading to 2.0
+
+### Renamed props and options
+
+2.0 has one camelCase API. **Every 1.x name still works** as a deprecated alias (it logs one `console.warn` per name in development builds) and will be removed in 3.0. When both names are set, the new one wins.
+
+| 1.x                                                                        | 2.0                                                                                             |
+| -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `dynamic`, `total_record`                                                  | `serverSide`, `totalRecords`                                                                    |
+| `onRowClicked`, `onSort`                                                   | `onRowClick`, `sortFn`                                                                          |
+| `tHeadClassName`                                                           | `classNames.thead`                                                                              |
+| `config.key_column`                                                        | `rowKey` prop (also accepts a function)                                                         |
+| `config.page_size`, `config.sort`                                          | `defaultPageSize`, `defaultSort` props (or controlled `pageSize` / `sort`)                      |
+| `config.button: { excel, csv, print }`, `config.filename`                  | `config.export: { excel, csv, print, filename }`                                                |
+| `config.button.extra`                                                      | not needed: `extraButtons` show whenever the array is non-empty                                 |
+| `config.length_menu`, `config.show_length_menu: false`                     | `config.lengthMenu`, `config.lengthMenu: false`                                                 |
+| `show_filter`, `show_info`, `show_pagination`, `show_first`, `show_last`   | `showSearch`, `showInfo`, `showPagination`, `showFirst`, `showLast`                             |
+| `sticky_header`                                                            | `stickyHeader`                                                                                  |
+| `pagination: 'advance'`                                                    | `pagination: 'advanced'`                                                                        |
+| `language.length_menu`, `filter`, `no_data_text`, `loading_text`, `button` | `language.lengthMenu`, `searchPlaceholder`, `noData`, `loading`, `export`                       |
+| `column.text`, `column.TrOnlyClassName`                                    | `column.header`, `column.headerClassName`                                                       |
+| `icons.sort_asc` / `sort_desc` / `sort_none`                               | `icons.sortAsc` / `sortDesc` / `sortNone`                                                       |
+| `onChange({ filter_value, page_number, page_size, sort_order })`           | `onChange({ search, page, pageSize, sort }, { reason })` (the old keys are still on the object) |
+| `onPageChange({ previous_page, current_page })`                            | `onPageChange({ previousPage, page })` (the old keys are still on the object)                   |
+
+### Behavior changes
+
+- **`className`** now goes on the root container. Use `classNames.table` for the `<table>`.
+- **The default `id`** is a unique `useId()` value instead of `"as-react-datatable"`, so two tables on one page no longer share ids. Pass `id` to keep a fixed one.
+- **`extraButtons`** render without `button.extra: true`. An explicit legacy `button: { extra: false }` still hides them. They no longer get the made-up title "Export to PDF".
+- **Server-side search** is debounced by 300 ms (`config.searchDebounce: 0` restores per-keystroke `onChange`).
+- **Clickable rows** (`onRowClick`) are focusable and activate with Enter/Space, so the handler's event can be a `KeyboardEvent`.
+- **`defaultConfig`** is deeply frozen and uses the 2.0 shape.
+- **`exportValue`** receives the record's index in the `records` prop (it used to get its position in the sorted list).
+- The advanced pagination modifier is `asrt-pagination--advanced` (was `--advance`).
+
+### Markup and styling changes
 
 - **BEM class names only.** 2.0 no longer emits Bootstrap classes; import `styles.css` for the default look. Every element has a BEM class instead (see [Class names (BEM)](#class-names-bem)), and the old `asrt-*` / legacy hooks were renamed:
 

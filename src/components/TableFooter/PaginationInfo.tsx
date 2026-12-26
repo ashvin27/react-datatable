@@ -1,15 +1,16 @@
+import type { ReactNode } from 'react';
 import { useSlot } from '../styling';
 
 export interface PaginationInfoProps {
-  text: string;
+  children: ReactNode;
 }
 
-/** Renders the info text ("Showing 1 to 10 of 25 entries"). */
-export function PaginationInfo({ text }: PaginationInfoProps) {
+/** Renders the info content ("Showing 1 to 10 of 25 entries"). */
+export function PaginationInfo({ children }: PaginationInfoProps) {
   const info = useSlot('info', 'asrt-info');
   return (
     <span className={info.className} style={info.style} aria-live="polite">
-      {text}
+      {children}
     </span>
   );
 }
