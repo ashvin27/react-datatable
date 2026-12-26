@@ -1,0 +1,1 @@
+const e={parameters:{layout:"padded",controls:{expanded:!0,sort:"requiredFirst",matchers:{color:/(background|color)$/i,date:/Date$/i}},a11y:{element:"#storybook-root"}},tags:["autodocs"]};export{e as default};
