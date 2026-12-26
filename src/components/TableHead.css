@@ -1,0 +1,64 @@
+/*
+ * Block `asrt-table`, head elements: header cells, sortable headers and sort icons.
+ *
+ * Tokens: --asrt-table-header-bg, --asrt-table-header-color, --asrt-table-header-font-weight,
+ *         --asrt-table-sort-color, --asrt-table-sort-inactive-opacity
+ */
+.asrt .asrt-table__header-cell {
+  border-bottom: var(--asrt-border-width) solid var(--asrt-border-color);
+  background-color: var(--asrt-table-header-bg, var(--asrt-header-bg));
+  color: var(--asrt-table-header-color, var(--asrt-header-color));
+  font-weight: var(--asrt-table-header-font-weight, 600);
+  white-space: nowrap;
+}
+
+/* Sticky header (`config.sticky_header`) */
+.asrt--sticky .asrt-table__header-cell {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+/* Sorting */
+.asrt .asrt-table__header-cell--sortable {
+  position: relative;
+  padding-right: calc(var(--asrt-cell-px) + 1.25em);
+  cursor: pointer;
+  user-select: none;
+}
+
+.asrt .asrt-table__header-cell--sortable:hover {
+  color: var(--asrt-accent);
+}
+
+.asrt .asrt-table__header-cell--sortable:focus-visible {
+  outline: 2px solid var(--asrt-accent);
+  outline-offset: -2px;
+}
+
+.asrt .asrt-table__sort-icon {
+  position: absolute;
+  top: 50%;
+  right: var(--asrt-cell-px);
+  display: inline-flex;
+  line-height: 1;
+  opacity: var(--asrt-table-sort-inactive-opacity, 0.35);
+  transform: translateY(-50%);
+}
+
+/* `:where()` keeps this below the sorted state, so an active icon stays fully opaque on hover. */
+.asrt .asrt-table__header-cell--sortable:where(:hover) .asrt-table__sort-icon {
+  opacity: 0.7;
+}
+
+.asrt .asrt-table__header-cell--sorted-asc .asrt-table__sort-icon,
+.asrt .asrt-table__header-cell--sorted-desc .asrt-table__sort-icon {
+  color: var(--asrt-table-sort-color, var(--asrt-accent));
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .asrt .asrt-table__sort-icon {
+    transition: opacity 0.15s ease-in-out;
+  }
+}

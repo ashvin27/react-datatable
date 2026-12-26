@@ -1,0 +1,22 @@
+/*
+ * @ashvin27/react-datatable — built-in theme.
+ * Import with: import '@ashvin27/react-datatable/styles.css';
+ *
+ * Class names follow BEM: one block per component (`asrt-toolbar`, `asrt-table`,
+ * `asrt-pagination`, ...), elements as `block__element`, modifiers as `--modifier`.
+ *
+ * Every rule is scoped to the root block (`.asrt .asrt-*`, two classes), so it beats
+ * single-selector global resets such as Tailwind preflight without needing `@layer`,
+ * and `unstyled` (which renders `asrt-unstyled` instead of `asrt`) turns all of it off.
+ * To override a rule, use `.asrt .your-class` or a `classNames` entry with a matching rule.
+ */
+@import url('./tokens.css');
+@import url('./base.css');
+@import url('../components/TableHeader/TableHeader.css');
+@import url('../components/TableHeader/LengthMenu.css');
+@import url('../components/TableHeader/FilterInput.css');
+@import url('../components/TableHeader/ExportButtons.css');
+@import url('../components/TableBody.css');
+@import url('../components/TableHead.css');
+@import url('../components/TableFooter/TableFooter.css');
+@import url('../components/TableFooter/Pagination.css');
