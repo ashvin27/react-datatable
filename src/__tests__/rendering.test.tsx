@@ -23,25 +23,25 @@ describe('rendering', () => {
 
   it('uses the default table className', () => {
     const { container } = renderTable();
-    expect(container.querySelector('table')).toHaveClass(
-      'table',
-      'table-bordered',
-      'table-striped',
+    expect(container.querySelector('table')!.className).toBe(
+      'asrt-table asrt-table--bordered asrt-table--striped asrt-table--hover',
     );
   });
 
   it('applies a custom className', () => {
     const { container } = renderTable({ className: 'my-table' });
-    expect(container.querySelector('table')!.className).toBe('my-table');
+    expect(container.querySelector('table')!.className).toBe(
+      'my-table asrt-table asrt-table--bordered asrt-table--striped asrt-table--hover',
+    );
   });
 
   it('derives ids from the default id', () => {
     const { container } = renderTable();
     expect(container.querySelector('table')!.id).toBe('as-react-datatable');
-    expect(container.querySelector('#as-react-datatable-container')).toHaveClass('as-react-table');
-    expect(container.querySelector('#as-react-datatable-table-head')).toHaveClass('table-head');
-    expect(container.querySelector('#as-react-datatable-table-body')).toHaveClass('table-body');
-    expect(container.querySelector('#as-react-datatable-table-foot')).toHaveClass('table-foot');
+    expect(container.querySelector('#as-react-datatable-container')).toHaveClass('asrt');
+    expect(container.querySelector('#as-react-datatable-table-head')).toHaveClass('asrt-toolbar');
+    expect(container.querySelector('#as-react-datatable-table-body')).toHaveClass('asrt__scroller');
+    expect(container.querySelector('#as-react-datatable-table-foot')).toHaveClass('asrt-footer');
   });
 
   it('derives ids from a custom id', () => {
@@ -55,8 +55,8 @@ describe('rendering', () => {
 
   it('shows loading text spanning all columns', () => {
     const { container } = renderTable({ loading: true });
-    expect(screen.getByText('Loading...')).toHaveClass('asrt-loading-text');
-    const td = container.querySelector('td.asrt-td-loading')!;
+    expect(screen.getByText('Loading...')).toHaveClass('asrt-spinner__text');
+    const td = container.querySelector('td.asrt-table__cell--loading')!;
     expect(td.getAttribute('colspan')).toBe('4');
     expect(bodyRows(container)).toHaveLength(1);
   });
@@ -93,10 +93,10 @@ describe('rendering', () => {
 
   it('applies tHeadClassName to thead (empty by default)', () => {
     const a = renderTable();
-    expect(a.container.querySelector('thead')!.className).toBe('');
+    expect(a.container.querySelector('thead')!.className).toBe('asrt-table__head');
     a.unmount();
     const b = renderTable({ tHeadClassName: 'head-x' });
-    expect(b.container.querySelector('thead')!.className).toBe('head-x');
+    expect(b.container.querySelector('thead')!.className).toBe('asrt-table__head head-x');
   });
 
   it('TrOnlyClassName goes on th only; className goes on td only', () => {
@@ -110,21 +110,21 @@ describe('rendering', () => {
     expect(td).not.toHaveClass('th-cls');
   });
 
-  it('header class string includes text-<align> only when align is set', () => {
+  it('header cells get an --align-<align> modifier only when align is set', () => {
     const cols = [
       { key: 'name', text: 'Name', align: 'center' },
       { key: 'address', text: 'Address' },
     ];
     const { container } = renderTable({ columns: cols });
     const ths = container.querySelectorAll('thead th');
-    expect(ths[0]!.className).toBe('text-center');
-    expect(ths[1]!.className).toBe('');
+    expect(ths[0]!.className).toBe('asrt-table__header-cell asrt-table__header-cell--align-center');
+    expect(ths[1]!.className).toBe('asrt-table__header-cell');
   });
 
   it('an empty id renders no derived ids', () => {
     const { container } = renderTable({ id: '' });
-    expect(container.querySelector('.as-react-table')!.id).toBe('');
-    expect(container.querySelector('.asrt-table-body')!.id).toBe('');
+    expect(container.querySelector('.asrt')!.id).toBe('');
+    expect(container.querySelector('.asrt__scroller')!.id).toBe('');
     expect(container.querySelector('table')!.id).toBe('');
   });
 });

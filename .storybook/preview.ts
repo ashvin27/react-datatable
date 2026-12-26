@@ -1,6 +1,6 @@
 import type { Preview } from '@storybook/react';
 
-import '../src/styles/react-datatable.css';
+import '../src/styles/index.css';
 
 const preview: Preview = {
   parameters: {

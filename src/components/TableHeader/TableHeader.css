@@ -1,0 +1,40 @@
+/*
+ * Block `asrt-toolbar`: the row above the table (length menu on the start side,
+ * filter and export buttons on the end side).
+ *
+ * Tokens: --asrt-toolbar-gap, --asrt-toolbar-spacing
+ */
+.asrt .asrt-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  row-gap: var(--asrt-toolbar-gap, var(--asrt-gap));
+  margin: 0 0 var(--asrt-toolbar-spacing, var(--asrt-body-spacing));
+}
+
+.asrt .asrt-toolbar__start,
+.asrt .asrt-toolbar__end {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--asrt-toolbar-gap, var(--asrt-gap));
+}
+
+.asrt .asrt-toolbar__end {
+  justify-content: flex-end;
+}
+
+.asrt .asrt-toolbar__start:empty,
+.asrt .asrt-toolbar__end:empty {
+  display: none;
+}
+
+@media (width <= 767.98px) {
+  .asrt .asrt-toolbar__start,
+  .asrt .asrt-toolbar__end {
+    flex-basis: 100%;
+    justify-content: flex-start;
+  }
+}

@@ -1,5 +1,7 @@
-import { type MouseEvent, type ReactNode } from 'react';
 import { type PaginationLanguage } from '../../types';
+import { cx } from '../cx';
+import { useStyling } from '../styling';
+import { PageItem, pageLabel, paginationBem as b } from './PageItem';
 
 export interface BasicPaginationProps {
   language: PaginationLanguage;
@@ -19,28 +21,6 @@ export interface BasicPaginationProps {
   onInputCommit: (value: string) => void;
 }
 
-interface NavItemProps {
-  disabled: boolean;
-  onActivate: () => void;
-  children: ReactNode;
-}
-
-function NavItem({ disabled, onActivate, children }: NavItemProps) {
-  const handleClick = (event: MouseEvent<HTMLAnchorElement>) => {
-    event.preventDefault();
-    if (!disabled) onActivate();
-  };
-  return (
-    <li className={(disabled ? 'disabled ' : '') + 'page-item'}>
-      {/* Legacy Bootstrap markup: anchors are kept so existing CSS and consumers keep working. */}
-      {/* eslint-disable-next-line jsx-a11y/anchor-is-valid */}
-      <a href="#" className="page-link" aria-disabled={disabled || undefined} onClick={handleClick}>
-        {children}
-      </a>
-    </li>
-  );
-}
-
 export function BasicPagination({
   language,
   showFirst,
@@ -56,26 +36,25 @@ export function BasicPagination({
   onInputChange,
   onInputCommit,
 }: BasicPaginationProps) {
+  const { classNames, styles, icons } = useStyling();
+  const first = pageLabel(icons.first, language.first);
+  const previous = pageLabel(icons.previous, language.previous);
+  const next = pageLabel(icons.next, language.next);
+  const last = pageLabel(icons.last, language.last);
   return (
     <>
       {showFirst ? (
-        <NavItem disabled={isFirst} onActivate={onFirst}>
-          {language.first}
-        </NavItem>
+        <PageItem disabled={isFirst} label={first.label} onActivate={onFirst}>
+          {first.content}
+        </PageItem>
       ) : null}
-      <NavItem disabled={isFirst} onActivate={onPrevious}>
-        {language.previous}
-      </NavItem>
-      <li className="page-item">
-        <span className="page-link">
+      <PageItem disabled={isFirst} label={previous.label} onActivate={onPrevious}>
+        {previous.content}
+      </PageItem>
+      <li className={cx(b('item', 'input'), classNames.pageItem)} style={styles.pageItem}>
+        <span className={cx(b('link'), classNames.pageLink)} style={styles.pageLink}>
           <input
-            style={{
-              border: 'none',
-              padding: '0',
-              maxWidth: '30px',
-              textAlign: 'center',
-              display: 'inline-block',
-            }}
+            className={b('input')}
             type="text"
             inputMode="numeric"
             aria-label={`Page ${String(pageNumber)}`}
@@ -92,13 +71,13 @@ export function BasicPagination({
           />
         </span>
       </li>
-      <NavItem disabled={isLast} onActivate={onNext}>
-        {language.next}
-      </NavItem>
+      <PageItem disabled={isLast} label={next.label} onActivate={onNext}>
+        {next.content}
+      </PageItem>
       {showLast ? (
-        <NavItem disabled={isLast} onActivate={onLast}>
-          {language.last}
-        </NavItem>
+        <PageItem disabled={isLast} label={last.label} onActivate={onLast}>
+          {last.content}
+        </PageItem>
       ) : null}
     </>
   );

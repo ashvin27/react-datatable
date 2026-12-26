@@ -49,14 +49,14 @@ describe('AdvancePagination', () => {
     ]);
   });
 
-  it('keeps legacy class strings and marks the active page', () => {
+  it('uses BEM item classes and marks the active page', () => {
     const { li } = setup({ isFirst: true });
-    expect(li('5').className).toBe('page-item active');
+    expect(li('5').className).toBe('asrt-pagination__item asrt-pagination__item--active');
     expect(li('5').querySelector('a')).toHaveAttribute('aria-current', 'page');
-    expect(li('4').className).toBe('page-item ');
+    expect(li('4').className).toBe('asrt-pagination__item');
     expect(li('4').querySelector('a')).not.toHaveAttribute('aria-current');
-    expect(li('Previous').className).toBe('page-item disabled ');
-    expect(li('Next').className).toBe('page-item ');
+    expect(li('Previous').className).toBe('asrt-pagination__item asrt-pagination__item--disabled');
+    expect(li('Next').className).toBe('asrt-pagination__item');
   });
 
   it('clicking a page calls onGoTo; disabled prev does nothing', () => {

@@ -15,10 +15,10 @@ describe('basic pagination', () => {
 
   it('disables First/Previous on page 1 only', () => {
     renderTable();
-    expect(li('First').className).toBe('disabled page-item');
-    expect(li('Previous').className).toBe('disabled page-item');
-    expect(li('Next').className).toBe('page-item');
-    expect(li('Last').className).toBe('page-item');
+    expect(li('First').className).toBe('asrt-pagination__item asrt-pagination__item--disabled');
+    expect(li('Previous').className).toBe('asrt-pagination__item asrt-pagination__item--disabled');
+    expect(li('Next').className).toBe('asrt-pagination__item');
+    expect(li('Last').className).toBe('asrt-pagination__item');
   });
 
   it('Next / Previous navigate', () => {
@@ -27,7 +27,7 @@ describe('basic pagination', () => {
     expect(infoText(container)).toBe('Showing 11 to 20 of 25 entries');
     expect(columnTexts(container, 0)[0]).toBe('kilo');
     expect(pageInput(container).value).toBe('2');
-    expect(li('First').className).toBe('page-item');
+    expect(li('First').className).toBe('asrt-pagination__item');
     fireEvent.click(screen.getByText('Previous'));
     expect(infoText(container)).toBe('Showing 1 to 10 of 25 entries');
   });
@@ -37,8 +37,8 @@ describe('basic pagination', () => {
     fireEvent.click(screen.getByText('Last'));
     expect(infoText(container)).toBe('Showing 21 to 25 of 25 entries');
     expect(bodyRows(container)).toHaveLength(5);
-    expect(li('Next').className).toBe('disabled page-item');
-    expect(li('Last').className).toBe('disabled page-item');
+    expect(li('Next').className).toBe('asrt-pagination__item asrt-pagination__item--disabled');
+    expect(li('Last').className).toBe('asrt-pagination__item asrt-pagination__item--disabled');
     fireEvent.click(screen.getByText('First'));
     expect(infoText(container)).toBe('Showing 1 to 10 of 25 entries');
   });

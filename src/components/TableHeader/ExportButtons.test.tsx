@@ -2,20 +2,26 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { ExportButtons } from './ExportButtons';
 import { type ButtonConfig, type ExtraButton } from '../../types';
+import { defaultConfig } from '../../config/defaultConfig';
 
 const none: ButtonConfig = { excel: false, csv: false, print: false, extra: false };
 
 function setup(button: Partial<ButtonConfig>, extraButtons?: ExtraButton[]) {
   const handlers = { onExcel: vi.fn(), onCsv: vi.fn(), onPrint: vi.fn() };
   const utils = render(
-    <ExportButtons button={{ ...none, ...button }} extraButtons={extraButtons} {...handlers} />,
+    <ExportButtons
+      button={{ ...none, ...button }}
+      labels={defaultConfig.language.button}
+      extraButtons={extraButtons}
+      {...handlers}
+    />,
   );
-  const tools = utils.container.querySelector('.table_tools')!;
+  const tools = utils.container.querySelector('.asrt-export')!;
   return { ...utils, ...handlers, tools };
 }
 
 describe('ExportButtons', () => {
-  it('renders nothing inside .table_tools by default', () => {
+  it('renders nothing inside .asrt-export by default', () => {
     expect(setup({}).tools.children).toHaveLength(0);
   });
 
@@ -27,8 +33,8 @@ describe('ExportButtons', () => {
     }
     fireEvent.click(screen.getByTitle('Export to Excel'));
     fireEvent.click(screen.getByTitle('Export to CSV'));
-    fireEvent.click(screen.getByTitle('Export to PDF'));
-    expect(screen.getByTitle('Export to Excel')).toHaveClass('buttons-excel');
+    fireEvent.click(screen.getByTitle('Print'));
+    expect(screen.getByTitle('Export to Excel')).toHaveClass('asrt-export__button--excel');
     expect(onExcel).toHaveBeenCalledTimes(1);
     expect(onCsv).toHaveBeenCalledTimes(1);
     expect(onPrint).toHaveBeenCalledTimes(1);
@@ -56,6 +62,8 @@ describe('ExportButtons', () => {
 
   it('extra button default className/title', () => {
     setup({ extra: true }, [{}]);
-    expect(screen.getByTitle('Export to PDF').className).toBe('btn btn-primary buttons-pdf');
+    expect(screen.getByTitle('Export to PDF').className).toBe(
+      'asrt-export__button asrt-export__button--extra',
+    );
   });
 });

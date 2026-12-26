@@ -6,29 +6,34 @@ import type { DataRecord } from '../index';
 const th = (text: string) => screen.getByText(text, { selector: 'th' });
 
 describe('sorting', () => {
-  it('marks sortable headers with the "sortable" class only', () => {
+  it('marks sortable headers with the --sortable modifier only', () => {
     renderTable();
-    expect(th('Name')).toHaveClass('sortable');
-    expect(th('Postcode')).toHaveClass('sortable');
-    expect(th('Address')).not.toHaveClass('sortable');
-    expect(th('Name')).not.toHaveClass('asc');
-    expect(th('Name')).not.toHaveClass('desc');
+    expect(th('Name')).toHaveClass('asrt-table__header-cell--sortable');
+    expect(th('Postcode')).toHaveClass('asrt-table__header-cell--sortable');
+    expect(th('Address')).not.toHaveClass('asrt-table__header-cell--sortable');
+    expect(th('Name')).not.toHaveClass('asrt-table__header-cell--sorted-asc');
+    expect(th('Name')).not.toHaveClass('asrt-table__header-cell--sorted-desc');
   });
 
   it('first click sorts asc, second desc, third asc again', () => {
     const { container } = renderTable();
     fireEvent.click(th('Name'));
-    expect(th('Name')).toHaveClass('sortable', 'asc');
-    expect(th('Name').className).toBe('sortable asc');
+    expect(th('Name')).toHaveClass(
+      'asrt-table__header-cell--sortable',
+      'asrt-table__header-cell--sorted-asc',
+    );
+    expect(th('Name').className).toBe(
+      'asrt-table__header-cell asrt-table__header-cell--sortable asrt-table__header-cell--sorted-asc',
+    );
     expect(columnTexts(container, 0).slice(0, 3)).toEqual(['alpha', 'Bravo', 'charlie']);
 
     fireEvent.click(th('Name'));
-    expect(th('Name')).toHaveClass('desc');
-    expect(th('Name')).not.toHaveClass('asc');
+    expect(th('Name')).toHaveClass('asrt-table__header-cell--sorted-desc');
+    expect(th('Name')).not.toHaveClass('asrt-table__header-cell--sorted-asc');
     expect(columnTexts(container, 0).slice(0, 3)).toEqual(['yankee', 'Xray', 'whiskey']);
 
     fireEvent.click(th('Name'));
-    expect(th('Name')).toHaveClass('asc');
+    expect(th('Name')).toHaveClass('asrt-table__header-cell--sorted-asc');
   });
 
   it('sorts strings case-insensitively', () => {
@@ -75,8 +80,8 @@ describe('sorting', () => {
     renderTable();
     fireEvent.click(th('Name'));
     fireEvent.click(th('Postcode'));
-    expect(th('Postcode')).toHaveClass('asc');
-    expect(th('Name')).not.toHaveClass('asc');
+    expect(th('Postcode')).toHaveClass('asrt-table__header-cell--sorted-asc');
+    expect(th('Name')).not.toHaveClass('asrt-table__header-cell--sorted-asc');
   });
 
   it('clicking a non-sortable header is a no-op', () => {
@@ -85,7 +90,7 @@ describe('sorting', () => {
     const before = columnTexts(container, 0);
     fireEvent.click(th('Address'));
     expect(columnTexts(container, 0)).toEqual(before);
-    expect(th('Address').className).toBe('');
+    expect(th('Address').className).toBe('asrt-table__header-cell');
     expect(onChange).not.toHaveBeenCalled();
   });
 
@@ -110,10 +115,10 @@ describe('sorting', () => {
 
   it('honours initial config.sort', () => {
     const { container } = renderTable({ config: { sort: { column: 'postcode', order: 'desc' } } });
-    expect(th('Postcode')).toHaveClass('desc');
+    expect(th('Postcode')).toHaveClass('asrt-table__header-cell--sorted-desc');
     expect(columnTexts(container, 2)[0]).toBe('1000');
     fireEvent.click(th('Postcode'));
-    expect(th('Postcode')).toHaveClass('asc');
+    expect(th('Postcode')).toHaveClass('asrt-table__header-cell--sorted-asc');
     expect(columnTexts(container, 2)[0]).toBe('1');
   });
 
@@ -121,6 +126,6 @@ describe('sorting', () => {
     const { container } = renderTable({ config: { sort: false } });
     expect(columnTexts(container, 0)[0]).toBe('alpha');
     fireEvent.click(th('Name'));
-    expect(th('Name')).toHaveClass('asc');
+    expect(th('Name')).toHaveClass('asrt-table__header-cell--sorted-asc');
   });
 });

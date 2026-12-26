@@ -15,7 +15,7 @@ const base: LengthMenuProps = {
 describe('LengthMenu', () => {
   it('renders before/after text and options plus All', () => {
     const { container } = render(<LengthMenu {...base} />);
-    const spans = container.querySelectorAll('.asrt-page-length .input-group-text');
+    const spans = container.querySelectorAll('.asrt-length-menu__label');
     expect(spans[0]!.textContent).toBe('Show ');
     expect(spans[1]!.textContent).toBe(' records per page');
     const opts = Array.from(container.querySelectorAll('option')).map((o) => [
@@ -48,6 +48,6 @@ describe('LengthMenu', () => {
   it('hides the select when hasMenu is false', () => {
     const { container } = render(<LengthMenu {...base} hasMenu={false} />);
     expect(container.querySelector('select')).toBeNull();
-    expect(container.querySelectorAll('.input-group-text')).toHaveLength(2);
+    expect(container.querySelectorAll('.asrt-length-menu__label')).toHaveLength(2);
   });
 });

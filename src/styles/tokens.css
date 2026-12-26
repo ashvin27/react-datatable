@@ -1,0 +1,88 @@
+/*
+ * Global design tokens. Override them on `.asrt` (with your own rule or `styles.root`);
+ * the theme and density modifiers below just re-set them.
+ *
+ * Each component file also reads its own optional tokens (`--asrt-<block>-*`), which fall
+ * back to these. They are never declared, so you can set them on `.asrt` or any ancestor.
+ */
+.asrt {
+  /* Typography */
+  --asrt-font-family: inherit;
+  --asrt-font-size: 0.875rem;
+
+  /* Colors */
+  --asrt-color: #1f2937;
+  --asrt-muted: #6b7280;
+  --asrt-bg: transparent;
+  --asrt-surface: #fff;
+  --asrt-header-bg: #f8fafc;
+  --asrt-header-color: #374151;
+  --asrt-border-color: #e5e7eb;
+  --asrt-stripe-bg: #fafbfc;
+  --asrt-hover-bg: #f1f5fd;
+  --asrt-accent: #2563eb;
+  --asrt-accent-contrast: #fff;
+  --asrt-focus-ring: rgb(37 99 235 / 35%);
+
+  /* Shape and spacing */
+  --asrt-border-width: 1px;
+  --asrt-radius: 8px;
+  --asrt-control-radius: calc(var(--asrt-radius) * 0.75);
+  --asrt-shadow: 0 1px 2px rgb(16 24 40 / 6%);
+  --asrt-cell-py: 0.625rem;
+  --asrt-cell-px: 0.875rem;
+  --asrt-control-height: 2.25rem;
+  --asrt-gap: 0.5rem;
+  --asrt-body-spacing: 1rem;
+}
+
+/* Dark palette: `config.theme: 'dark'`, or `'auto'` with a dark OS preference. */
+.asrt--theme-dark {
+  --asrt-color: #e5e7eb;
+  --asrt-muted: #9ca3af;
+  --asrt-surface: #111827;
+  --asrt-header-bg: #1f2937;
+  --asrt-header-color: #e5e7eb;
+  --asrt-border-color: #374151;
+  --asrt-stripe-bg: #151d2c;
+  --asrt-hover-bg: #1e293b;
+  --asrt-accent: #60a5fa;
+  --asrt-accent-contrast: #0b1220;
+  --asrt-focus-ring: rgb(96 165 250 / 45%);
+  --asrt-shadow: none;
+
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  .asrt--theme-auto {
+    --asrt-color: #e5e7eb;
+    --asrt-muted: #9ca3af;
+    --asrt-surface: #111827;
+    --asrt-header-bg: #1f2937;
+    --asrt-header-color: #e5e7eb;
+    --asrt-border-color: #374151;
+    --asrt-stripe-bg: #151d2c;
+    --asrt-hover-bg: #1e293b;
+    --asrt-accent: #60a5fa;
+    --asrt-accent-contrast: #0b1220;
+    --asrt-focus-ring: rgb(96 165 250 / 45%);
+    --asrt-shadow: none;
+
+    color-scheme: dark;
+  }
+}
+
+/* Density: `config.density`. */
+.asrt--density-compact {
+  --asrt-font-size: 0.8125rem;
+  --asrt-cell-py: 0.375rem;
+  --asrt-cell-px: 0.625rem;
+  --asrt-control-height: 1.875rem;
+}
+
+.asrt--density-comfortable {
+  --asrt-cell-py: 0.875rem;
+  --asrt-cell-px: 1rem;
+  --asrt-control-height: 2.5rem;
+}

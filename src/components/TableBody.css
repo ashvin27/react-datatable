@@ -1,0 +1,109 @@
+/*
+ * Block `asrt-table`: the table, body rows and cells, plus the empty / loading
+ * message row and the `asrt-spinner` block.
+ *
+ * Tokens: --asrt-table-cell-bg, --asrt-table-stripe-bg, --asrt-table-hover-bg,
+ *         --asrt-table-message-color, --asrt-table-loading-bg
+ */
+.asrt .asrt-table {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-collapse: separate;
+  border-spacing: 0;
+  background: transparent;
+  color: inherit;
+  font-size: inherit;
+}
+
+.asrt .asrt-table__cell,
+.asrt .asrt-table__header-cell {
+  padding: var(--asrt-cell-py) var(--asrt-cell-px);
+  border: 0;
+  background-color: var(--asrt-table-cell-bg, var(--asrt-surface));
+  text-align: left;
+  vertical-align: middle;
+}
+
+.asrt .asrt-table__cell {
+  border-top: var(--asrt-border-width) solid var(--asrt-border-color);
+}
+
+.asrt .asrt-table__row:first-child > .asrt-table__cell {
+  border-top: 0;
+}
+
+/* Vertical cell borders (`config.bordered`) */
+.asrt .asrt-table--bordered .asrt-table__cell + .asrt-table__cell,
+.asrt .asrt-table--bordered .asrt-table__header-cell + .asrt-table__header-cell {
+  border-left: var(--asrt-border-width) solid var(--asrt-border-color);
+}
+
+/* Stripes and hover (`config.striped`, `config.hover`) */
+.asrt .asrt-table--striped .asrt-table__row:nth-child(even) > .asrt-table__cell {
+  background-color: var(--asrt-table-stripe-bg, var(--asrt-stripe-bg));
+}
+
+.asrt .asrt-table--hover .asrt-table__row:not(.asrt-table__row--message):hover > .asrt-table__cell {
+  background-color: var(--asrt-table-hover-bg, var(--asrt-hover-bg));
+}
+
+.asrt .asrt-table__row--clickable {
+  cursor: pointer;
+}
+
+/* Alignment (`column.align`) */
+.asrt .asrt-table__cell--align-left,
+.asrt .asrt-table__header-cell--align-left {
+  text-align: left;
+}
+
+.asrt .asrt-table__cell--align-center,
+.asrt .asrt-table__header-cell--align-center {
+  text-align: center;
+}
+
+.asrt .asrt-table__cell--align-right,
+.asrt .asrt-table__header-cell--align-right {
+  text-align: right;
+}
+
+/* Empty and loading message row */
+.asrt .asrt-table__cell--empty,
+.asrt .asrt-table__cell--loading {
+  padding: 2rem var(--asrt-cell-px);
+  color: var(--asrt-table-message-color, var(--asrt-muted));
+  text-align: center;
+}
+
+.asrt .asrt-table__cell--loading {
+  background-color: var(--asrt-table-loading-bg, var(--asrt-surface));
+}
+
+.asrt .asrt-spinner {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+}
+
+.asrt .asrt-spinner__icon {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  border: 2px solid currentcolor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: asrt-spin 0.75s linear infinite;
+}
+
+@keyframes asrt-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .asrt .asrt-spinner__icon {
+    animation-duration: 2s;
+  }
+}

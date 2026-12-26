@@ -52,7 +52,9 @@ describe('dynamic mode', () => {
   it('sort click does not reorder records but updates header class', () => {
     const { container } = renderTable({ dynamic: true, records: pageRecs, total_record: 100 });
     fireEvent.click(screen.getByText('Name', { selector: 'th' }));
-    expect(screen.getByText('Name', { selector: 'th' })).toHaveClass('asc');
+    expect(screen.getByText('Name', { selector: 'th' })).toHaveClass(
+      'asrt-table__header-cell--sorted-asc',
+    );
     expect(columnTexts(container, 0)).toEqual(['charlie', 'Bravo', 'alpha']);
   });
 

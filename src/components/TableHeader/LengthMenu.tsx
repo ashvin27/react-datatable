@@ -1,4 +1,6 @@
 import { type ChangeEvent } from 'react';
+import { bem } from '../bem';
+import { useSlot } from '../styling';
 
 export interface LengthMenuProps {
   /** Text before `_MENU_`. */
@@ -14,6 +16,8 @@ export interface LengthMenuProps {
   onChange: (size: number) => void;
 }
 
+const b = bem('asrt-length-menu');
+
 export function LengthMenu({
   before,
   after,
@@ -23,18 +27,18 @@ export function LengthMenu({
   allValue,
   onChange,
 }: LengthMenuProps) {
+  const wrapper = useSlot('lengthMenu', b());
+
   const handleChange = (event: ChangeEvent<HTMLSelectElement>) => {
     onChange(Number(event.target.value));
   };
 
   return (
-    <div className="input-group asrt-page-length">
-      <div className="input-group-addon input-group-prepend">
-        <span className="input-group-text">{before}</span>
-      </div>
+    <div className={wrapper.className} style={wrapper.style}>
+      {before ? <span className={b('label')}>{before}</span> : null}
       {hasMenu ? (
         <select
-          className="form-control"
+          className={b('select')}
           value={pageSize}
           onChange={handleChange}
           aria-label="Records per page"
@@ -47,9 +51,7 @@ export function LengthMenu({
           <option value={allValue}>All</option>
         </select>
       ) : null}
-      <div className="input-group-addon input-group-prepend">
-        <span className="input-group-text">{after}</span>
-      </div>
+      {after ? <span className={b('label')}>{after}</span> : null}
     </div>
   );
 }

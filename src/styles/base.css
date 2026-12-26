@@ -1,0 +1,43 @@
+/*
+ * Root block `.asrt`: typography, box model, the table scroller and icons.
+ *
+ * Tokens: --asrt-scroller-radius, --asrt-scroller-shadow, --asrt-sticky-max-height
+ */
+.asrt {
+  font-family: var(--asrt-font-family);
+  font-size: var(--asrt-font-size);
+  line-height: 1.5;
+  color: var(--asrt-color);
+  background: var(--asrt-bg);
+}
+
+.asrt *,
+.asrt *::before,
+.asrt *::after {
+  box-sizing: border-box;
+}
+
+.asrt .asrt__scroller {
+  /* Keep a wide table from stretching its ancestors; the scroller scrolls instead. */
+  contain: inline-size;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  border: var(--asrt-border-width) solid var(--asrt-border-color);
+  border-radius: var(--asrt-scroller-radius, var(--asrt-radius));
+  background: var(--asrt-surface);
+  box-shadow: var(--asrt-scroller-shadow, var(--asrt-shadow));
+}
+
+/* Sticky header (`config.sticky_header`) */
+.asrt--sticky .asrt__scroller {
+  max-height: var(--asrt-sticky-max-height, 70vh);
+  overflow: auto;
+}
+
+.asrt .asrt-icon {
+  display: inline-block;
+  flex: none;
+  vertical-align: -0.125em;
+}

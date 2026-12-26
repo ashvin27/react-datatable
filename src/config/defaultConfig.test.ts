@@ -95,4 +95,33 @@ describe('resolveConfig', () => {
     expect(resolveConfig({ pagination: 'basic' }).pagination).toBe('basic');
     expect(resolveConfig({ pagination: 'fancy' }).pagination).toBe('basic');
   });
+
+  it('defaults the styling options', () => {
+    const resolved = resolveConfig({});
+    expect(resolved.theme).toBe('light');
+    expect(resolved.density).toBe('normal');
+    expect(resolved.striped).toBe(true);
+    expect(resolved.bordered).toBe(true);
+    expect(resolved.hover).toBe(true);
+    expect(resolved.sticky_header).toBe(false);
+  });
+
+  it('normalizes theme and density', () => {
+    expect(resolveConfig({ theme: 'dark' }).theme).toBe('dark');
+    expect(resolveConfig({ theme: 'auto' }).theme).toBe('auto');
+    expect(resolveConfig({ theme: 'neon' }).theme).toBe('light');
+    expect(resolveConfig({ density: 'compact' }).density).toBe('compact');
+    expect(resolveConfig({ density: 'comfortable' }).density).toBe('comfortable');
+    expect(resolveConfig({ density: 'tiny' }).density).toBe('normal');
+  });
+
+  it('deep merges language.button', () => {
+    const resolved = resolveConfig({ language: { button: { print: 'Imprimer' } } });
+    expect(resolved.language.button).toEqual({
+      excel: 'Export to Excel',
+      csv: 'Export to CSV',
+      print: 'Imprimer',
+    });
+    expect(defaultConfig.language.button.print).toBe('Print');
+  });
 });

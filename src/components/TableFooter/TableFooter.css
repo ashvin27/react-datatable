@@ -1,0 +1,36 @@
+/*
+ * Block `asrt-footer`: the row below the table (info text on the start side,
+ * pagination on the end side), and the `asrt-info` block.
+ *
+ * Tokens: --asrt-footer-spacing, --asrt-info-color
+ */
+.asrt .asrt-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  row-gap: var(--asrt-gap);
+  margin: var(--asrt-footer-spacing, var(--asrt-body-spacing)) 0 0;
+}
+
+.asrt .asrt-footer__start,
+.asrt .asrt-footer__end {
+  flex: 1 1 auto;
+}
+
+.asrt .asrt-footer__end {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.asrt .asrt-info {
+  color: var(--asrt-info-color, var(--asrt-muted));
+}
+
+@media (width <= 767.98px) {
+  .asrt .asrt-footer__start,
+  .asrt .asrt-footer__end {
+    flex-basis: 100%;
+    justify-content: flex-start;
+  }
+}

@@ -1,0 +1,83 @@
+/*
+ * Block `asrt-pagination` (`--basic` / `--advance`): page items, links and the page input.
+ *
+ * Tokens: --asrt-pagination-gap, --asrt-pagination-item-bg, --asrt-pagination-item-color,
+ *         --asrt-pagination-item-radius, --asrt-pagination-active-bg,
+ *         --asrt-pagination-active-color
+ */
+.asrt .asrt-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--asrt-pagination-gap, 0.25rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.asrt .asrt-pagination__item {
+  margin: 0;
+}
+
+.asrt .asrt-pagination__link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--asrt-control-height);
+  height: var(--asrt-control-height);
+  margin: 0;
+  padding: 0 0.75em;
+  border: var(--asrt-border-width) solid var(--asrt-border-color);
+  border-radius: var(--asrt-pagination-item-radius, var(--asrt-control-radius));
+  background: var(--asrt-pagination-item-bg, var(--asrt-surface));
+  color: var(--asrt-pagination-item-color, var(--asrt-color));
+  line-height: 1;
+  text-decoration: none;
+  transition:
+    background-color 0.15s ease-in-out,
+    border-color 0.15s ease-in-out,
+    color 0.15s ease-in-out;
+}
+
+.asrt a.asrt-pagination__link:hover {
+  border-color: var(--asrt-accent);
+  background: var(--asrt-hover-bg);
+  color: var(--asrt-accent);
+}
+
+.asrt .asrt-pagination__link:focus-visible,
+.asrt .asrt-pagination__link:focus-within {
+  z-index: 1;
+  outline: none;
+  box-shadow: 0 0 0 3px var(--asrt-focus-ring);
+}
+
+.asrt .asrt-pagination__item--active .asrt-pagination__link {
+  border-color: var(--asrt-pagination-active-bg, var(--asrt-accent));
+  background: var(--asrt-pagination-active-bg, var(--asrt-accent));
+  color: var(--asrt-pagination-active-color, var(--asrt-accent-contrast));
+  font-weight: 600;
+}
+
+.asrt .asrt-pagination__item--disabled .asrt-pagination__link {
+  border-color: var(--asrt-border-color);
+  background: var(--asrt-pagination-item-bg, var(--asrt-surface));
+  color: var(--asrt-muted);
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.asrt .asrt-pagination__input {
+  display: inline-block;
+  width: 2.5em;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: center;
+}
+
+.asrt .asrt-pagination__input:focus {
+  outline: none;
+}

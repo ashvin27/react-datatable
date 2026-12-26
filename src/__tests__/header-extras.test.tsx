@@ -16,7 +16,7 @@ describe('header with only extra buttons', () => {
       config: { ...hiddenControls, button: { ...hiddenControls.button, extra: true } },
       extraButtons: [{ title: 'Refresh', children: 'Refresh', onClick }],
     });
-    expect(container.querySelector('.asrt-table-head')).not.toBeNull();
+    expect(container.querySelector('.asrt-toolbar')).not.toBeNull();
     await userEvent.click(screen.getByTitle('Refresh'));
     expect(onClick).toHaveBeenCalledTimes(1);
   });
@@ -25,7 +25,7 @@ describe('header with only extra buttons', () => {
     const { container } = renderTable({
       config: { ...hiddenControls, button: { ...hiddenControls.button, extra: true } },
     });
-    expect(container.querySelector('.asrt-table-head')).toBeNull();
+    expect(container.querySelector('.asrt-toolbar')).toBeNull();
   });
 });
 

@@ -2,14 +2,14 @@ import { describe, it, expect } from 'vitest';
 import { fireEvent } from '@testing-library/react';
 import { renderTable, bodyRows, infoText, makeRecords } from './fixtures';
 
-const select = (c: HTMLElement) => c.querySelector<HTMLSelectElement>('.asrt-page-length select')!;
+const select = (c: HTMLElement) => c.querySelector<HTMLSelectElement>('.asrt-length-menu select')!;
 const options = (c: HTMLElement) =>
   Array.from(select(c).options).map((o) => ({ text: o.textContent, value: o.value }));
 
 describe('page size / length menu', () => {
   it('renders the length menu text around the select', () => {
     const { container } = renderTable();
-    const spans = container.querySelectorAll('.asrt-page-length .input-group-text');
+    const spans = container.querySelectorAll('.asrt-length-menu__label');
     expect(spans[0]!.textContent).toBe('Show ');
     expect(spans[1]!.textContent).toBe(' records per page');
   });
@@ -85,8 +85,6 @@ describe('page size / length menu', () => {
       },
     });
     expect(select(container)).toBeNull();
-    expect(container.querySelector('.asrt-page-length .input-group-text')!.textContent).toBe(
-      'Rows per page',
-    );
+    expect(container.querySelector('.asrt-length-menu__label')!.textContent).toBe('Rows per page');
   });
 });

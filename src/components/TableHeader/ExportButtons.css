@@ -1,0 +1,53 @@
+/*
+ * Block `asrt-export`: Excel / CSV / print and extra buttons.
+ *
+ * Tokens: --asrt-export-button-bg, --asrt-export-button-color, --asrt-export-button-radius
+ */
+.asrt .asrt-export {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--asrt-gap);
+}
+
+.asrt .asrt-export:empty {
+  display: none;
+}
+
+.asrt .asrt-export__button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375em;
+  min-width: var(--asrt-control-height);
+  height: var(--asrt-control-height);
+  margin: 0;
+  padding: 0 0.75em;
+  border: var(--asrt-border-width) solid var(--asrt-border-color);
+  border-radius: var(--asrt-export-button-radius, var(--asrt-control-radius));
+  background: var(--asrt-export-button-bg, var(--asrt-surface));
+  color: var(--asrt-export-button-color, var(--asrt-color));
+  font: inherit;
+  line-height: 1;
+  box-shadow: var(--asrt-shadow);
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease-in-out,
+    border-color 0.15s ease-in-out,
+    color 0.15s ease-in-out;
+}
+
+.asrt .asrt-export__button:hover {
+  border-color: var(--asrt-accent);
+  background: var(--asrt-hover-bg);
+  color: var(--asrt-accent);
+}
+
+.asrt .asrt-export__button:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--asrt-focus-ring);
+}
+
+.asrt .asrt-export__button .asrt-icon {
+  width: 1.125em;
+  height: 1.125em;
+}

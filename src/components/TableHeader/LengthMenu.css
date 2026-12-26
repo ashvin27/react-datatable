@@ -1,0 +1,36 @@
+/*
+ * Block `asrt-length-menu`: "Show [10] records per page".
+ *
+ * Tokens: --asrt-length-menu-color, --asrt-length-menu-select-width
+ */
+.asrt .asrt-length-menu {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.5em;
+  color: var(--asrt-length-menu-color, var(--asrt-muted));
+  white-space: nowrap;
+}
+
+.asrt .asrt-length-menu__select {
+  flex: none;
+  width: var(--asrt-length-menu-select-width, 4.75rem);
+  height: var(--asrt-control-height);
+  margin: 0;
+  padding: 0 0.25em 0 0.75em;
+  border: var(--asrt-border-width) solid var(--asrt-border-color);
+  border-radius: var(--asrt-control-radius);
+  background-color: var(--asrt-surface);
+  color: var(--asrt-color);
+  font: inherit;
+  box-shadow: var(--asrt-shadow);
+  transition:
+    border-color 0.15s ease-in-out,
+    box-shadow 0.15s ease-in-out;
+}
+
+.asrt .asrt-length-menu__select:focus {
+  border-color: var(--asrt-accent);
+  outline: none;
+  box-shadow: 0 0 0 3px var(--asrt-focus-ring);
+}

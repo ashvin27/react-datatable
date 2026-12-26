@@ -1,5 +1,8 @@
 import { type ReactNode } from 'react';
 import { type Column, type DataRecord } from '../types';
+import { bem } from './bem';
+import { cx } from './cx';
+import { mergeStyles, resolvePerRecord, useStyling } from './styling';
 
 export interface TableCellProps<R extends DataRecord = DataRecord> {
   column: Column<R>;
@@ -14,15 +17,28 @@ function renderValue(value: unknown): ReactNode {
   return value as ReactNode;
 }
 
+const b = bem('asrt-table');
+
 export function TableCell<R extends DataRecord = DataRecord>({
   column,
   record,
   rowIndex,
 }: TableCellProps<R>) {
+  const { classNames, styles } = useStyling();
   const content = column.cell
     ? column.cell(record, rowIndex)
     : renderValue(record[column.key] as unknown);
-  return <td className={column.className}>{content}</td>;
+  const className = cx(
+    b('cell', [column.align && `align-${column.align}`]),
+    resolvePerRecord(column.className, record, rowIndex),
+    classNames.td,
+  );
+  const style = mergeStyles(styles.td, resolvePerRecord(column.style, record, rowIndex));
+  return (
+    <td className={className} style={style}>
+      {content}
+    </td>
+  );
 }
 
 export default TableCell;

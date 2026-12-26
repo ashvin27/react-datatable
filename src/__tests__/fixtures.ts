@@ -112,5 +112,5 @@ export function columnTexts(container: HTMLElement, col: number): string[] {
 }
 
 export function infoText(container: HTMLElement): string {
-  return container.querySelector('.asrt-table-foot .col-md-6')?.textContent ?? '';
+  return container.querySelector('.asrt-footer__start')?.textContent ?? '';
 }

@@ -6,14 +6,14 @@ describe('visibility flags', () => {
   it('show_filter false hides the search input', () => {
     const { container } = renderTable({ config: { show_filter: false } });
     expect(screen.queryByPlaceholderText('Search in records...')).toBeNull();
-    expect(container.querySelector('.table_filter')).toBeNull();
-    expect(container.querySelector('.asrt-page-length')).not.toBeNull();
+    expect(container.querySelector('.asrt-filter')).toBeNull();
+    expect(container.querySelector('.asrt-length-menu')).not.toBeNull();
   });
 
   it('show_length_menu false hides the length menu', () => {
     const { container } = renderTable({ config: { show_length_menu: false } });
-    expect(container.querySelector('.asrt-page-length')).toBeNull();
-    expect(container.querySelector('.table_filter')).not.toBeNull();
+    expect(container.querySelector('.asrt-length-menu')).toBeNull();
+    expect(container.querySelector('.asrt-filter')).not.toBeNull();
   });
 
   it('show_pagination false hides pagination but keeps info', () => {
@@ -30,7 +30,7 @@ describe('visibility flags', () => {
 
   it('header renders nothing when length menu, filter and buttons are all hidden', () => {
     const { container } = renderTable({ config: { show_length_menu: false, show_filter: false } });
-    expect(container.querySelector('.asrt-table-head')).toBeNull();
+    expect(container.querySelector('.asrt-toolbar')).toBeNull();
     expect(container.querySelector('#as-react-datatable-table-head')).toBeNull();
   });
 
@@ -38,13 +38,13 @@ describe('visibility flags', () => {
     const { container } = renderTable({
       config: { show_length_menu: false, show_filter: false, button: { csv: true } },
     });
-    expect(container.querySelector('.asrt-table-head')).not.toBeNull();
-    expect(container.querySelector('.buttons-csv')).not.toBeNull();
+    expect(container.querySelector('.asrt-toolbar')).not.toBeNull();
+    expect(container.querySelector('.asrt-export__button--csv')).not.toBeNull();
   });
 
   it('footer renders nothing when info and pagination are hidden', () => {
     const { container } = renderTable({ config: { show_info: false, show_pagination: false } });
-    expect(container.querySelector('.asrt-table-foot')).toBeNull();
+    expect(container.querySelector('.asrt-footer')).toBeNull();
   });
 
   it('everything hidden leaves only the table body', () => {
@@ -56,9 +56,9 @@ describe('visibility flags', () => {
         show_pagination: false,
       },
     });
-    const root = container.querySelector('.as-react-table')!;
+    const root = container.querySelector('.asrt')!;
     expect(root.children).toHaveLength(1);
-    expect(root.children[0]).toHaveClass('asrt-table-body');
+    expect(root.children[0]).toHaveClass('asrt__scroller');
     expect(container.querySelectorAll('tbody tr')).toHaveLength(10);
   });
 });

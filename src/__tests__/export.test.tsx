@@ -32,17 +32,17 @@ afterEach(() => {
 describe('export buttons', () => {
   it('no buttons by default', () => {
     const { container } = renderTable();
-    expect(container.querySelector('.table_tools')!.children).toHaveLength(0);
+    expect(container.querySelector('.asrt-export')!.children).toHaveLength(0);
   });
 
   it('renders buttons per config.button', () => {
     const { container } = renderTable({
       config: { button: { excel: true, csv: true, print: true } },
     });
-    expect(screen.getByTitle('Export to Excel')).toHaveClass('buttons-excel');
-    expect(screen.getByTitle('Export to CSV')).toHaveClass('buttons-csv');
-    expect(screen.getByTitle('Export to PDF')).toHaveClass('buttons-pdf');
-    expect(container.querySelector('.table_tools')!.children).toHaveLength(3);
+    expect(screen.getByTitle('Export to Excel')).toHaveClass('asrt-export__button--excel');
+    expect(screen.getByTitle('Export to CSV')).toHaveClass('asrt-export__button--csv');
+    expect(screen.getByTitle('Print')).toHaveClass('asrt-export__button--print');
+    expect(container.querySelector('.asrt-export')!.children).toHaveLength(3);
   });
 
   it('extraButtons render only when button.extra is true', () => {
@@ -64,7 +64,9 @@ describe('export buttons', () => {
 
   it('extraButtons default className/title', () => {
     renderTable({ extraButtons: [{ onClick: vi.fn() }], config: { button: { extra: true } } });
-    expect(screen.getByTitle('Export to PDF').className).toBe('btn btn-primary buttons-pdf');
+    expect(screen.getByTitle('Export to PDF').className).toBe(
+      'asrt-export__button asrt-export__button--extra',
+    );
   });
 });
 
@@ -186,7 +188,7 @@ describe('print export', () => {
       columns: cols,
       config: { button: { print: true }, filename: 'doc' },
     });
-    fireEvent.click(screen.getByTitle('Export to PDF'));
+    fireEvent.click(screen.getByTitle('Print'));
     expect(open).toHaveBeenCalledWith('', '_blank');
     const out = write.mock.calls.map((c) => c[0]).join('');
     expect(out).toContain('<title>doc</title>');
@@ -201,6 +203,6 @@ describe('print export', () => {
   it('does not crash when window.open returns null', () => {
     vi.spyOn(window, 'open').mockReturnValue(null);
     renderTable({ config: { button: { print: true } } });
-    expect(() => fireEvent.click(screen.getByTitle('Export to PDF'))).not.toThrow();
+    expect(() => fireEvent.click(screen.getByTitle('Print'))).not.toThrow();
   });
 });

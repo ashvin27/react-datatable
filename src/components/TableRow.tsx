@@ -1,5 +1,8 @@
-import { type MouseEvent } from 'react';
-import { type Column, type DataRecord } from '../types';
+import { type CSSProperties, type MouseEvent } from 'react';
+import { type Column, type DataRecord, type PerRecord } from '../types';
+import { bem } from './bem';
+import { cx } from './cx';
+import { mergeStyles, resolvePerRecord, useStyling } from './styling';
 import { TableCell } from './TableCell';
 
 export type RowClickHandler<R extends DataRecord = DataRecord> = (
@@ -14,16 +17,30 @@ export interface TableRowProps<R extends DataRecord = DataRecord> {
   /** Index of the record in the original `records` array. */
   rowIndex: number;
   onClick?: RowClickHandler<R>;
+  rowClassName?: PerRecord<R, string | undefined>;
+  rowStyle?: PerRecord<R, CSSProperties | undefined>;
 }
+
+const b = bem('asrt-table');
 
 export function TableRow<R extends DataRecord = DataRecord>({
   columns,
   record,
   rowIndex,
   onClick,
+  rowClassName,
+  rowStyle,
 }: TableRowProps<R>) {
+  const { classNames, styles } = useStyling();
+  const className = cx(
+    b('row', { clickable: onClick }),
+    resolvePerRecord(rowClassName, record, rowIndex),
+    classNames.tr,
+  );
   return (
     <tr
+      className={className}
+      style={mergeStyles(styles.tr, resolvePerRecord(rowStyle, record, rowIndex))}
       onClick={
         onClick
           ? (event) => {

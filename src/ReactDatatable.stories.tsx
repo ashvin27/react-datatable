@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { fn } from '@storybook/test';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, useCallback, useEffect, useRef, useState } from 'react';
 import { type Restaurant, restaurants } from './__fixtures__/restaurants';
 import { ReactDatatable } from './ReactDatatable';
 import type { Column, ReactDatatableProps, TableChangeEvent } from './types';
@@ -121,6 +121,16 @@ export const AdvancePagination: Story = {
   },
 };
 
+/** Small icon button for the demo action column. */
+const actionButton: CSSProperties = {
+  padding: '2px 8px',
+  border: '1px solid currentColor',
+  borderRadius: 6,
+  background: 'transparent',
+  color: '#2563eb',
+  cursor: 'pointer',
+};
+
 const customColumns: Column<Restaurant>[] = [
   ...baseColumns.filter((column) => column.key !== 'rating' && column.key !== 'type_of_food'),
   {
@@ -130,8 +140,8 @@ const customColumns: Column<Restaurant>[] = [
     align: 'left',
     cell: (record) => (
       <span>
-        <i className="fa fa-star text-warning" aria-hidden="true" /> {record.rating} ·{' '}
-        {record.type_of_food}
+        <i className="fa fa-star" style={{ color: '#f59e0b' }} aria-hidden="true" /> {record.rating}{' '}
+        · {record.type_of_food}
       </span>
     ),
     exportValue: (record) => `${record.rating} (${record.type_of_food})`,
@@ -146,8 +156,7 @@ const customColumns: Column<Restaurant>[] = [
       <>
         <button
           type="button"
-          className="btn btn-primary btn-sm"
-          style={{ marginRight: 5 }}
+          style={{ ...actionButton, marginRight: 5 }}
           title={`Edit ${record.name}`}
           onClick={(event) => {
             event.stopPropagation();
@@ -158,7 +167,7 @@ const customColumns: Column<Restaurant>[] = [
         </button>
         <button
           type="button"
-          className="btn btn-danger btn-sm"
+          style={{ ...actionButton, color: '#dc2626' }}
           title={`Delete ${record.name}`}
           onClick={(event) => {
             event.stopPropagation();
@@ -329,7 +338,6 @@ export const ExtraButtons: Story = {
     },
     extraButtons: [
       {
-        className: 'btn btn-primary',
         title: 'Refresh data',
         children: [
           <span key="refresh">
@@ -339,7 +347,6 @@ export const ExtraButtons: Story = {
         onClick: fn(),
       },
       {
-        className: 'btn btn-secondary',
         title: 'Add record',
         children: (
           <span>

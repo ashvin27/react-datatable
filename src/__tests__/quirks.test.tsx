@@ -88,12 +88,12 @@ describe('fixed legacy bugs (formerly pinned quirks)', () => {
     expect(screen.getByPlaceholderText('Find...')).toBeInTheDocument();
     expect(infoText(container)).toBe('Showing 0 to 0 of 0 entries');
     expect(container.querySelector('tbody td')!.textContent).toBe('No rows found');
-    expect(container.querySelector('.asrt-page-length select')).not.toBeNull();
-    const spans = container.querySelectorAll('.asrt-page-length .input-group-text');
+    expect(container.querySelector('.asrt-length-menu select')).not.toBeNull();
+    const spans = container.querySelectorAll('.asrt-length-menu__label');
     expect(spans[0]!.textContent).toBe('Show ');
     expect(spans[1]!.textContent).toBe(' records per page');
     rerenderTable({ loading: true });
-    expect(container.querySelector('.asrt-loading-text')!.textContent).toBe('Loading...');
+    expect(container.querySelector('.asrt-spinner__text')!.textContent).toBe('Loading...');
   });
 
   it('partial language.pagination keeps the other pagination labels', () => {
@@ -107,7 +107,11 @@ describe('fixed legacy bugs (formerly pinned quirks)', () => {
     const { container } = renderTable({ onSort });
     expect(onSort).not.toHaveBeenCalled();
     expect(columnTexts(container, 0)[0]).toBe('alpha');
-    expect(container.querySelector('th.asc, th.desc')).toBeNull();
+    expect(
+      container.querySelector(
+        '.asrt-table__header-cell--sorted-asc, .asrt-table__header-cell--sorted-desc',
+      ),
+    ).toBeNull();
     const onChange = vi.fn();
     renderTable({ onChange, config: { show_filter: false } });
     fireEvent.click(screen.getAllByText('Next')[1]!);
@@ -158,5 +162,26 @@ describe('fixed legacy bugs (formerly pinned quirks)', () => {
     rerenderTable({ records: records.slice(0, 12) });
     expect(infoText(container)).toBe('Showing 11 to 12 of 12 entries');
     expect(container.querySelector('.asrt-pagination input')).toHaveValue('2');
+  });
+});
+
+describe('fixed legacy markup (2.0)', () => {
+  it('the print button is titled "Print", not "Export to PDF"', () => {
+    renderTable({ config: { button: { print: true } } });
+    expect(screen.getByRole('button', { name: 'Print' })).toHaveClass('asrt-export__button--print');
+    expect(screen.queryByTitle('Export to PDF')).toBeNull();
+  });
+
+  it('export buttons render inline SVG icons instead of Font Awesome classes', () => {
+    const { container } = renderTable({ config: { button: { excel: true, csv: true } } });
+    expect(container.querySelector('.asrt-export i.fa')).toBeNull();
+    expect(container.querySelectorAll('.asrt-export svg')).toHaveLength(2);
+  });
+
+  it('wraps the info text in .asrt-info', () => {
+    const { container } = renderTable();
+    expect(container.querySelector('.asrt-info')).toHaveTextContent(
+      'Showing 1 to 10 of 25 entries',
+    );
   });
 });

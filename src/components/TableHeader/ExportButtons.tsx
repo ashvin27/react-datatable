@@ -1,12 +1,23 @@
-import { type ButtonConfig, type ExtraButton } from '../../types';
+import { type ReactNode } from 'react';
+import { type ButtonConfig, type ButtonLanguage, type ExtraButton } from '../../types';
+import { bem } from '../bem';
+import { cx } from '../cx';
+import { CsvIcon, ExcelIcon, PrintIcon } from '../icons';
+import { useSlot, useStyling } from '../styling';
 
 export interface ExportButtonsProps {
   button: ButtonConfig;
+  /** Titles / accessible labels of the built-in buttons. */
+  labels: ButtonLanguage;
   extraButtons?: ExtraButton[];
   onExcel: () => void;
   onCsv: () => void;
   onPrint: () => void;
 }
+
+const b = bem('asrt-export');
+
+type ButtonKind = 'excel' | 'csv' | 'print' | 'extra';
 
 /** Empty strings fall back too (legacy truthiness check). */
 const orDefault = (value: string | undefined, fallback: string): string =>
@@ -14,70 +25,45 @@ const orDefault = (value: string | undefined, fallback: string): string =>
 
 export function ExportButtons({
   button,
+  labels,
   extraButtons,
   onExcel,
   onCsv,
   onPrint,
 }: ExportButtonsProps) {
+  const tools = useSlot('tools', b());
+  const { icons, classNames, styles } = useStyling();
+  const btnClass = (kind: ButtonKind) => cx(b('button', kind), classNames.button);
+
+  const builtIn = (kind: ButtonKind, label: string, icon: ReactNode, onClick: () => void) => (
+    <button
+      type="button"
+      className={btnClass(kind)}
+      style={styles.button}
+      title={label}
+      aria-label={label}
+      onClick={() => {
+        onClick();
+      }}
+    >
+      {icon}
+    </button>
+  );
+
   return (
-    <div className="table_tools">
-      {button.excel ? (
-        <button
-          type="button"
-          className="btn btn-primary buttons-excel"
-          tabIndex={0}
-          aria-controls="configuration_tbl"
-          title="Export to Excel"
-          onClick={() => {
-            onExcel();
-          }}
-        >
-          <span>
-            <i className="fa fa-file-excel-o" aria-hidden="true"></i>
-          </span>
-        </button>
-      ) : null}
-      {button.csv ? (
-        <button
-          type="button"
-          className="btn btn-primary buttons-csv"
-          tabIndex={0}
-          aria-controls="configuration_tbl"
-          title="Export to CSV"
-          onClick={() => {
-            onCsv();
-          }}
-        >
-          <span>
-            <i className="fa fa-file-text-o" aria-hidden="true"></i>
-          </span>
-        </button>
-      ) : null}
-      {button.print ? (
-        <button
-          type="button"
-          className="btn btn-primary buttons-pdf"
-          tabIndex={0}
-          aria-controls="configuration_tbl"
-          title="Export to PDF"
-          onClick={() => {
-            onPrint();
-          }}
-        >
-          <span>
-            <i className="glyphicon glyphicon-print fa fa-print" aria-hidden="true"></i>
-          </span>
-        </button>
-      ) : null}
+    <div className={tools.className} style={tools.style}>
+      {button.excel ? builtIn('excel', labels.excel, icons.excel ?? <ExcelIcon />, onExcel) : null}
+      {button.csv ? builtIn('csv', labels.csv, icons.csv ?? <CsvIcon />, onCsv) : null}
+      {button.print ? builtIn('print', labels.print, icons.print ?? <PrintIcon />, onPrint) : null}
       {button.extra && extraButtons
         ? extraButtons.map((extra, index) => (
             <button
               // Extra buttons have no stable identity; their order is the identity.
               key={index}
               type="button"
-              className={orDefault(extra.className, 'btn btn-primary buttons-pdf')}
-              tabIndex={0}
-              aria-controls="configuration_tbl"
+              // A custom className fully replaces the built-in button classes.
+              className={orDefault(extra.className, btnClass('extra'))}
+              style={styles.button}
               title={orDefault(extra.title, 'Export to PDF')}
               onClick={extra.onClick}
               onDoubleClick={extra.onDoubleClick}

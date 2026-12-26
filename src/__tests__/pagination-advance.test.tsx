@@ -19,10 +19,14 @@ describe('advance pagination', () => {
 
   it('marks the active page and disables previous on page 1', () => {
     const { container } = renderTable({ config: advance });
-    expect(item(container, '1').className).toBe('page-item active');
-    expect(item(container, '2').className).toBe('page-item ');
-    expect(item(container, 'Previous').className).toBe('page-item disabled ');
-    expect(item(container, 'Next').className).toBe('page-item ');
+    expect(item(container, '1').className).toBe(
+      'asrt-pagination__item asrt-pagination__item--active',
+    );
+    expect(item(container, '2').className).toBe('asrt-pagination__item');
+    expect(item(container, 'Previous').className).toBe(
+      'asrt-pagination__item asrt-pagination__item--disabled',
+    );
+    expect(item(container, 'Next').className).toBe('asrt-pagination__item');
   });
 
   it('clicking a number navigates and moves the active class', () => {
@@ -30,9 +34,13 @@ describe('advance pagination', () => {
     const { container } = renderTable({ config: advance, onPageChange });
     click(container, '3');
     expect(infoText(container)).toBe('Showing 21 to 25 of 25 entries');
-    expect(item(container, '3').className).toBe('page-item active');
-    expect(item(container, '1').className).toBe('page-item ');
-    expect(item(container, 'Next').className).toBe('page-item disabled ');
+    expect(item(container, '3').className).toBe(
+      'asrt-pagination__item asrt-pagination__item--active',
+    );
+    expect(item(container, '1').className).toBe('asrt-pagination__item');
+    expect(item(container, 'Next').className).toBe(
+      'asrt-pagination__item asrt-pagination__item--disabled',
+    );
     expect(onPageChange).toHaveBeenCalledWith({ previous_page: 1, current_page: 3 });
   });
 
@@ -87,7 +95,9 @@ describe('advance pagination', () => {
         '20',
         'Next',
       ]);
-      expect(item(container, '7').className).toBe('page-item active');
+      expect(item(container, '7').className).toBe(
+        'asrt-pagination__item asrt-pagination__item--active',
+      );
       expect(columnTexts(container, 0)[0]).toBe('Name 61');
     });
 

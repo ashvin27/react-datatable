@@ -27,15 +27,19 @@ function renderHead(props: Partial<Parameters<typeof TableHead>[0]> = {}) {
 describe('TableHead', () => {
   it('builds clean class lists', () => {
     const { th } = renderHead();
-    expect(th('Name').className).toBe('sortable asc th-x');
-    expect(th('Address').className).toBe('');
-    expect(th('Postcode').className).toBe('sortable text-center');
+    expect(th('Name').className).toBe(
+      'asrt-table__header-cell asrt-table__header-cell--sortable asrt-table__header-cell--sorted-asc th-x',
+    );
+    expect(th('Address').className).toBe('asrt-table__header-cell');
+    expect(th('Postcode').className).toBe(
+      'asrt-table__header-cell asrt-table__header-cell--sortable asrt-table__header-cell--align-center',
+    );
   });
 
   it('sets aria-sort only on the sorted column', () => {
     const { th } = renderHead({ sort: { column: 'postcode', order: 'desc' } });
     expect(th('Postcode')).toHaveAttribute('aria-sort', 'descending');
-    expect(th('Postcode')).toHaveClass('desc');
+    expect(th('Postcode')).toHaveClass('asrt-table__header-cell--sorted-desc');
     expect(th('Name')).not.toHaveAttribute('aria-sort');
     expect(th('Address')).not.toHaveAttribute('aria-sort');
   });
@@ -51,7 +55,7 @@ describe('TableHead', () => {
         <TableHead columns={columns} sort={false} onSort={vi.fn()} />
       </table>,
     );
-    expect(container.querySelector('thead')!.className).toBe('');
+    expect(container.querySelector('thead')!.className).toBe('asrt-table__head');
   });
 
   it('clicking a sortable header calls onSort; non-sortable does nothing', () => {

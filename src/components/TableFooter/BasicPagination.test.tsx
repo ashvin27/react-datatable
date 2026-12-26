@@ -41,12 +41,12 @@ describe('BasicPagination', () => {
       'Next',
       'Last',
     ]);
-    expect(li('First').className).toBe('disabled page-item');
-    expect(li('Previous').className).toBe('disabled page-item');
-    expect(li('Next').className).toBe('page-item');
+    expect(li('First').className).toBe('asrt-pagination__item asrt-pagination__item--disabled');
+    expect(li('Previous').className).toBe('asrt-pagination__item asrt-pagination__item--disabled');
+    expect(li('Next').className).toBe('asrt-pagination__item');
     expect(screen.getByText('First')).toHaveAttribute('aria-disabled', 'true');
     expect(screen.getByText('Next')).not.toHaveAttribute('aria-disabled');
-    expect(input.closest('span.page-link')).not.toBeNull();
+    expect(input.closest('span.asrt-pagination__link')).not.toBeNull();
     expect(input.value).toBe('1');
   });
 

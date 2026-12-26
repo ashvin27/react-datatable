@@ -1,11 +1,14 @@
 import type {
   ButtonConfig,
+  ButtonLanguage,
   Language,
   PaginationLanguage,
   PaginationType,
   ResolvedTableConfig,
   SortState,
   TableConfig,
+  TableDensity,
+  TableTheme,
 } from '../types';
 
 export const defaultConfig: ResolvedTableConfig = {
@@ -19,6 +22,7 @@ export const defaultConfig: ResolvedTableConfig = {
     pagination: { first: 'First', previous: 'Previous', next: 'Next', last: 'Last' },
     no_data_text: 'No rows found',
     loading_text: 'Loading...',
+    button: { excel: 'Export to Excel', csv: 'Export to CSV', print: 'Print' },
   },
   length_menu: [10, 25, 50, 75, 100],
   show_length_menu: true,
@@ -30,6 +34,12 @@ export const defaultConfig: ResolvedTableConfig = {
   pagination: 'basic',
   page_size: 10,
   sort: false,
+  theme: 'light',
+  density: 'normal',
+  striped: true,
+  bordered: true,
+  hover: true,
+  sticky_header: false,
 };
 
 /** Shallow merge that skips `undefined` values in `override`. */
@@ -54,7 +64,19 @@ function normalizePagination(pagination: TableConfig['pagination']): PaginationT
   return pagination === 'advance' ? 'advance' : 'basic';
 }
 
-/** Merge user config over the defaults; `button`, `language` and `language.pagination` are deep-merged. */
+function normalizeTheme(theme: TableConfig['theme']): TableTheme {
+  if (theme === 'dark') return 'dark';
+  if (theme === 'auto') return 'auto';
+  return 'light';
+}
+
+function normalizeDensity(density: TableConfig['density']): TableDensity {
+  if (density === 'compact') return 'compact';
+  if (density === 'comfortable') return 'comfortable';
+  return 'normal';
+}
+
+/** Merge user config over the defaults; `button`, `language`, `language.pagination` and `language.button` are deep-merged. */
 export function resolveConfig(user?: TableConfig): ResolvedTableConfig {
   if (!user) {
     return {
@@ -63,16 +85,21 @@ export function resolveConfig(user?: TableConfig): ResolvedTableConfig {
       language: {
         ...defaultConfig.language,
         pagination: { ...defaultConfig.language.pagination },
+        button: { ...defaultConfig.language.button },
       },
       length_menu: [...defaultConfig.length_menu],
     };
   }
 
-  const { button, language, sort, pagination, ...rest } = user;
-  const { pagination: languagePagination, ...languageRest } = language ?? {};
+  const { button, language, sort, pagination, theme, density, ...rest } = user;
+  const {
+    pagination: languagePagination,
+    button: languageButton,
+    ...languageRest
+  } = language ?? {};
 
   const top = mergeDefined<
-    Omit<ResolvedTableConfig, 'button' | 'language' | 'sort' | 'pagination'>
+    Omit<ResolvedTableConfig, 'button' | 'language' | 'sort' | 'pagination' | 'theme' | 'density'>
   >(
     {
       filename: defaultConfig.filename,
@@ -85,6 +112,10 @@ export function resolveConfig(user?: TableConfig): ResolvedTableConfig {
       show_first: defaultConfig.show_first,
       show_last: defaultConfig.show_last,
       page_size: defaultConfig.page_size,
+      striped: defaultConfig.striped,
+      bordered: defaultConfig.bordered,
+      hover: defaultConfig.hover,
+      sticky_header: defaultConfig.sticky_header,
     },
     rest,
   );
@@ -95,8 +126,9 @@ export function resolveConfig(user?: TableConfig): ResolvedTableConfig {
     languagePagination,
   );
   const resolvedLanguage: Language = {
-    ...mergeDefined<Omit<Language, 'pagination'>>(defaultConfig.language, languageRest),
+    ...mergeDefined<Omit<Language, 'pagination' | 'button'>>(defaultConfig.language, languageRest),
     pagination: resolvedPagination,
+    button: mergeDefined<ButtonLanguage>(defaultConfig.language.button, languageButton),
   };
 
   return {
@@ -105,5 +137,7 @@ export function resolveConfig(user?: TableConfig): ResolvedTableConfig {
     language: resolvedLanguage,
     sort: sort === undefined ? defaultConfig.sort : normalizeSort(sort),
     pagination: normalizePagination(pagination),
+    theme: normalizeTheme(theme),
+    density: normalizeDensity(density),
   };
 }

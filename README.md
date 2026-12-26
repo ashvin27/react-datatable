@@ -3,7 +3,7 @@
 [![npm version](https://img.shields.io/npm/v/@ashvin27/react-datatable.svg)](https://www.npmjs.com/package/@ashvin27/react-datatable)
 [![Known Vulnerabilities](https://snyk.io/test/github/ashvin27/react-datatable/badge.svg?targetFile=package.json)](https://snyk.io/test/github/ashvin27/react-datatable?targetFile=package.json)
 
-ReactDatatable is a component which provide ability to create multifunctional table using single component like jQuery Datatable. It's fully customizable and easy to integrate in any react component. Bootstrap compatible.
+ReactDatatable is a component which provide ability to create multifunctional table using single component like jQuery Datatable. It's fully customizable and easy to integrate in any react component.
 
 ## Features
 
@@ -14,7 +14,8 @@ ReactDatatable is a component which provide ability to create multifunctional ta
 - Column sorting with accessible, keyboard-operable headers (`aria-sort`, Enter/Space)
 - Filtering
 - Excel, CSV and print export
-- Minimal design, Bootstrap-compatible markup, optional default stylesheet
+- Optional built-in theme (light/dark/auto, densities, sticky header), one CSS file per component
+- BEM class names on every part, global and per-component theme tokens, `classNames` / `styles` slots, `unstyled` mode, per-row and per-cell classes, custom icons and empty/loading renderers
 - Fully controllable via optional props and callbacks
 
 ## Example
@@ -31,34 +32,230 @@ npm i @ashvin27/react-datatable
 
 Requires React 18 (`react` and `react-dom` are peer dependencies).
 
-## Styles
+## Styling
 
-The component renders Bootstrap-compatible markup (`row`, `col-md-6`, `form-control`, `page-item`, ...) plus `asrt-*` class hooks, so it looks right in a Bootstrap 4/5 app out of the box. A small optional stylesheet adds layout, sort indicators and loading styles, and works with or without Bootstrap:
+There are two ways to style the table. You can mix them.
+
+| You want                               | Do this                                                                                        |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| A finished look, no CSS work           | `import '@ashvin27/react-datatable/styles.css'`, then tune it with tokens and `config` options |
+| Your own design system (Tailwind etc.) | `unstyled` plus `classNames` (and optionally `styles`), or your own CSS on the BEM classes     |
+
+### Built-in theme
 
 ```ts
 import '@ashvin27/react-datatable/styles.css';
 ```
 
-Theme it by overriding these CSS custom properties on `.as-react-table` (or any ancestor):
+The stylesheet styles the toolbar, table, sort icons, pagination, loading and empty states. It inherits your page's font. Variants come from `config`:
 
-| Custom property                          | Default        | Description                            |
-| ---------------------------------------- | -------------- | -------------------------------------- |
-| `--asrt-accent`                          | `#2196f3`      | Accent color (focus outline, links)    |
-| `--asrt-sort-indicator-color`            | `currentColor` | Color of the sort arrows               |
-| `--asrt-sort-indicator-inactive-opacity` | `0.35`         | Opacity of the inactive sort arrow     |
-| `--asrt-loading-bg`                      | `#fff`         | Background of the loading row          |
-| `--asrt-addon-bg`                        | `transparent`  | Background of the length-menu addons   |
-| `--asrt-filter-width`                    | `250px`        | Width of the filter input              |
-| `--asrt-page-size-width`                 | `70px`         | Width of the page-size `select`        |
-| `--asrt-gap`                             | `5px`          | Gap between header controls            |
-| `--asrt-body-spacing`                    | `16px`         | Space between the header and the table |
+```tsx
+<ReactDatatable
+  config={{
+    theme: 'auto', // 'light' (default) | 'dark' | 'auto' (follows prefers-color-scheme)
+    density: 'compact', // 'compact' | 'normal' (default) | 'comfortable'
+    striped: true,
+    bordered: false, // vertical cell borders
+    hover: true,
+    sticky_header: true, // header stays visible; height from --asrt-sticky-max-height
+  }}
+  {...props}
+/>
+```
+
+#### Class names (BEM)
+
+Every element has a [BEM](https://getbem.com/naming/) class: one block per component, prefixed with `asrt-`. These classes are the public styling contract, and they are present whether or not you load `styles.css`.
+
+| Block              | Elements and modifiers                                                                                                                                                                                                                                                                            |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `asrt` (root)      | `--theme-light` / `--theme-dark` / `--theme-auto`, `--density-compact` / `--density-normal` / `--density-comfortable`, `--sticky`; `__scroller` (scroll container around the table). Unstyled tables render `asrt-unstyled` instead                                                               |
+| `asrt-toolbar`     | `__start`, `__end`                                                                                                                                                                                                                                                                                |
+| `asrt-length-menu` | `__label`, `__select`                                                                                                                                                                                                                                                                             |
+| `asrt-filter`      | `__input`                                                                                                                                                                                                                                                                                         |
+| `asrt-export`      | `__button` with `--excel` / `--csv` / `--print` / `--extra`                                                                                                                                                                                                                                       |
+| `asrt-table`       | `--bordered`, `--striped`, `--hover`; `__head`, `__head-row`, `__header-cell` (`--sortable`, `--sorted-asc`, `--sorted-desc`, `--align-left` / `--align-center` / `--align-right`), `__sort-icon`, `__body`, `__row` (`--clickable`, `--message`), `__cell` (`--align-*`, `--empty`, `--loading`) |
+| `asrt-spinner`     | `__icon`, `__text` (default loading content)                                                                                                                                                                                                                                                      |
+| `asrt-footer`      | `__start`, `__end`, `__nav`                                                                                                                                                                                                                                                                       |
+| `asrt-info`        | Info text                                                                                                                                                                                                                                                                                         |
+| `asrt-pagination`  | `--basic` / `--advance`; `__item` (`--active`, `--disabled`, `--input`), `__link`, `__input`                                                                                                                                                                                                      |
+| `asrt-icon`        | `--excel`, `--csv`, `--print`, `--sort-none` / `--sort-asc` / `--sort-desc`; `__up`, `__down` (sort chevrons)                                                                                                                                                                                     |
+
+For example, the active page link is `li.asrt-pagination__item.asrt-pagination__item--active > a.asrt-pagination__link`.
+
+#### Theme tokens
+
+Global tokens are declared on the root (`.asrt`), and the theme and density modifiers re-set them. Override them on `.asrt` with your own rule, or inline via `styles.root`:
+
+| Custom property                     | Default (light)                  | Description                                    |
+| ----------------------------------- | -------------------------------- | ---------------------------------------------- |
+| `--asrt-font-family`                | `inherit`                        | Font of the whole table                        |
+| `--asrt-font-size`                  | `0.875rem`                       | Base font size                                 |
+| `--asrt-color`                      | `#1f2937`                        | Text color                                     |
+| `--asrt-muted`                      | `#6b7280`                        | Secondary text (info, placeholders, empty row) |
+| `--asrt-bg`                         | `transparent`                    | Background behind the whole component          |
+| `--asrt-surface`                    | `#fff`                           | Cell, input, button and page-link background   |
+| `--asrt-header-bg`                  | `#f8fafc`                        | Header row background                          |
+| `--asrt-header-color`               | `#374151`                        | Header row text                                |
+| `--asrt-border-color`               | `#e5e7eb`                        | All borders                                    |
+| `--asrt-border-width`               | `1px`                            | All borders                                    |
+| `--asrt-stripe-bg`                  | `#fafbfc`                        | Background of striped rows                     |
+| `--asrt-hover-bg`                   | `#f1f5fd`                        | Row / button hover background                  |
+| `--asrt-accent`                     | `#2563eb`                        | Active page, focus border, active sort icon    |
+| `--asrt-accent-contrast`            | `#fff`                           | Text on the accent color                       |
+| `--asrt-focus-ring`                 | `rgb(37 99 235 / 35%)`           | Focus ring of inputs, buttons and page links   |
+| `--asrt-radius`                     | `8px`                            | Corner radius of the table                     |
+| `--asrt-control-radius`             | `calc(var(--asrt-radius) * .75)` | Corner radius of inputs, buttons, page links   |
+| `--asrt-shadow`                     | `0 1px 2px rgb(...)`             | Shadow of the table and controls               |
+| `--asrt-cell-py` / `--asrt-cell-px` | `0.625rem` / `0.875rem`          | Cell padding                                   |
+| `--asrt-control-height`             | `2.25rem`                        | Height of inputs, buttons and page links       |
+| `--asrt-gap`                        | `0.5rem`                         | Gap between toolbar controls                   |
+| `--asrt-body-spacing`               | `1rem`                           | Space between toolbar, table and footer        |
 
 ```css
-.as-react-table {
-  --asrt-accent: #6f42c1;
-  --asrt-filter-width: 320px;
+.asrt {
+  --asrt-accent: #7c3aed;
+  --asrt-focus-ring: rgb(124 58 237 / 30%);
+  --asrt-radius: 12px;
 }
 ```
+
+Tokens also work inline, per table or per row (for example via `styles.root` or `rowStyle`).
+
+#### Component tokens
+
+Each component reads its own optional tokens, which fall back to the global ones above. They have no default declaration, so you can set them on `.asrt` or on any ancestor, and theme one part without touching the rest:
+
+| Component   | Custom properties (fallback)                                                                                                                                                                                                                                                                                  |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Root        | `--asrt-scroller-radius` (`--asrt-radius`), `--asrt-scroller-shadow` (`--asrt-shadow`), `--asrt-sticky-max-height` (`70vh`)                                                                                                                                                                                   |
+| Toolbar     | `--asrt-toolbar-gap` (`--asrt-gap`), `--asrt-toolbar-spacing` (`--asrt-body-spacing`)                                                                                                                                                                                                                         |
+| Length menu | `--asrt-length-menu-color` (`--asrt-muted`), `--asrt-length-menu-select-width` (`4.75rem`)                                                                                                                                                                                                                    |
+| Filter      | `--asrt-filter-width` (`260px`), `--asrt-filter-bg` (`--asrt-surface`), `--asrt-filter-radius` (`--asrt-control-radius`)                                                                                                                                                                                      |
+| Export      | `--asrt-export-button-bg` (`--asrt-surface`), `--asrt-export-button-color` (`--asrt-color`), `--asrt-export-button-radius` (`--asrt-control-radius`)                                                                                                                                                          |
+| Table head  | `--asrt-table-header-bg` (`--asrt-header-bg`), `--asrt-table-header-color` (`--asrt-header-color`), `--asrt-table-header-font-weight` (`600`), `--asrt-table-sort-color` (`--asrt-accent`), `--asrt-table-sort-inactive-opacity` (`0.35`)                                                                     |
+| Table body  | `--asrt-table-cell-bg` (`--asrt-surface`), `--asrt-table-stripe-bg` (`--asrt-stripe-bg`), `--asrt-table-hover-bg` (`--asrt-hover-bg`), `--asrt-table-message-color` (`--asrt-muted`), `--asrt-table-loading-bg` (`--asrt-surface`)                                                                            |
+| Footer      | `--asrt-footer-spacing` (`--asrt-body-spacing`), `--asrt-info-color` (`--asrt-muted`)                                                                                                                                                                                                                         |
+| Pagination  | `--asrt-pagination-gap` (`0.25rem`), `--asrt-pagination-item-bg` (`--asrt-surface`), `--asrt-pagination-item-color` (`--asrt-color`), `--asrt-pagination-item-radius` (`--asrt-control-radius`), `--asrt-pagination-active-bg` (`--asrt-accent`), `--asrt-pagination-active-color` (`--asrt-accent-contrast`) |
+
+```css
+.orders-page {
+  --asrt-table-header-bg: #0f172a;
+  --asrt-table-header-color: #f8fafc;
+  --asrt-pagination-active-bg: #16a34a;
+}
+```
+
+#### Overriding the theme with your own CSS
+
+Theme rules are scoped to the root block with two classes (`.asrt .asrt-*`). That beats global element resets (such as Tailwind preflight) without `@layer`. To override a rule, use a selector at least that specific:
+
+```css
+.asrt .asrt-table__header-cell {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+```
+
+The source is one CSS file per component (`src/components/**/*.css`), bundled into `styles.css` with PostCSS.
+
+### `classNames` and `styles`
+
+Both props take an object keyed by table part. `classNames` appends your classes to the BEM ones; `styles` sets inline styles.
+
+| Slot           | Element                                | BEM class                   |
+| -------------- | -------------------------------------- | --------------------------- |
+| `root`         | Outer container                        | `asrt` (or `asrt-unstyled`) |
+| `toolbar`      | Top bar (length menu, search, buttons) | `asrt-toolbar`              |
+| `lengthMenu`   | "Show [n] records per page" group      | `asrt-length-menu`          |
+| `filter`       | Search wrapper                         | `asrt-filter`               |
+| `filterInput`  | Search `<input>`                       | `asrt-filter__input`        |
+| `tools`        | Export / extra buttons wrapper         | `asrt-export`               |
+| `button`       | Each built-in export button            | `asrt-export__button`       |
+| `tableWrapper` | Scroll container around the `<table>`  | `asrt__scroller`            |
+| `table`        | `<table>`                              | `asrt-table`                |
+| `thead`        | `<thead>`                              | `asrt-table__head`          |
+| `headerRow`    | Header `<tr>`                          | `asrt-table__head-row`      |
+| `th`           | Each header cell                       | `asrt-table__header-cell`   |
+| `tbody`        | `<tbody>`                              | `asrt-table__body`          |
+| `tr`           | Each body row                          | `asrt-table__row`           |
+| `td`           | Each body cell                         | `asrt-table__cell`          |
+| `empty`        | Cell of the "no rows" row              | `asrt-table__cell--empty`   |
+| `loading`      | Cell of the loading row                | `asrt-table__cell--loading` |
+| `footer`       | Bottom bar (info, pagination)          | `asrt-footer`               |
+| `info`         | "Showing 1 to 10 of 25 entries"        | `asrt-info`                 |
+| `pagination`   | Pagination `<ul>`                      | `asrt-pagination`           |
+| `pageItem`     | Each pagination `<li>`                 | `asrt-pagination__item`     |
+| `pageLink`     | Each pagination link                   | `asrt-pagination__link`     |
+
+### `unstyled` (bring your own CSS)
+
+`unstyled` renders the BEM classes with no theme applied, even when `styles.css` is loaded: the root gets `asrt-unstyled` instead of `asrt`, and every theme rule is scoped to `.asrt`. Target the BEM classes with your own CSS, or add classes per part with `classNames`, for example with Tailwind:
+
+```tsx
+<ReactDatatable
+  unstyled
+  className="w-full text-sm"
+  classNames={{
+    toolbar: 'flex justify-between mb-3',
+    filterInput: 'rounded-md border px-3 py-1.5',
+    button: 'rounded-md bg-slate-900 px-3 py-1.5 text-white',
+    th: 'bg-slate-50 px-3 py-2 text-left font-semibold',
+    td: 'border-t px-3 py-2',
+    footer: 'flex justify-between items-center mt-3',
+    pagination: 'flex gap-1',
+    pageLink: 'rounded px-2 py-1 hover:bg-slate-100',
+  }}
+  {...props}
+/>
+```
+
+### Per-row and per-cell styling
+
+```tsx
+const columns: Column<Order>[] = [
+  {
+    key: 'total',
+    text: 'Total',
+    align: 'right', // applied to the header and body cells
+    className: (record) => (record.total < 0 ? 'negative' : undefined),
+    style: (record) => ({ fontWeight: record.total > 1000 ? 600 : undefined }),
+    headerClassName: 'th-total',
+    headerStyle: { minWidth: 120 },
+  },
+];
+
+<ReactDatatable
+  columns={columns}
+  rowClassName={(record) => (record.overdue ? 'row-overdue' : undefined)}
+  rowStyle={(record) => (record.flagged ? { '--asrt-surface': '#fef2f2' } : undefined)}
+  {...props}
+/>;
+```
+
+Functions receive `(record, index)`, where `index` is the record's position in the `records` prop.
+
+### Icons and renderers
+
+Export and sort icons are inline SVGs (no icon font needed). Replace any icon with `icons`. Pagination icons replace the text labels, which then become the accessible names.
+
+```tsx
+<ReactDatatable
+  icons={{
+    excel: <FileSpreadsheet size={16} />,
+    sort_asc: '▲',
+    sort_desc: '▼',
+    sort_none: '↕',
+    previous: '‹',
+    next: '›',
+  }}
+  renderEmpty={() => <EmptyState title="No orders yet" />}
+  renderLoading={() => <Spinner />}
+  {...props}
+/>
+```
+
+Available icon keys: `excel`, `csv`, `print`, `sort_asc`, `sort_desc`, `sort_none`, `first`, `previous`, `next`, `last`.
 
 ## Usage
 
@@ -137,17 +334,13 @@ export function App() {
         <>
           <button
             type="button"
-            className="btn btn-primary btn-sm"
+            className="edit-button"
             onClick={() => editRecord(record)}
             style={{ marginRight: '5px' }}
           >
             Edit
           </button>
-          <button
-            type="button"
-            className="btn btn-danger btn-sm"
-            onClick={() => deleteRecord(record)}
-          >
+          <button type="button" className="delete-button" onClick={() => deleteRecord(record)}>
             Delete
           </button>
         </>
@@ -158,7 +351,7 @@ export function App() {
 
   const extraButtons: ExtraButton[] = [
     {
-      className: 'btn btn-primary buttons-pdf',
+      // Omit className to get the built-in `asrt-export__button asrt-export__button--extra` look.
       title: 'Custom action',
       children: <i className="fa fa-star" aria-hidden="true"></i>,
       onClick: (event) => console.log(event),
@@ -241,30 +434,38 @@ const { ReactDatatable } = require('@ashvin27/react-datatable');
 import type { Column, TableConfig } from '@ashvin27/react-datatable';
 ```
 
-Exported types: `ReactDatatableProps`, `Column`, `TableConfig`, `ResolvedTableConfig`, `Language`, `PaginationLanguage`, `ButtonConfig`, `ExtraButton`, `TableChangeEvent`, `PageChangeEvent`, `SortState`, `SortOrder`, `PaginationType`, `Align`, `DataRecord`. The resolved `defaultConfig` object is exported too.
+Exported types: `ReactDatatableProps`, `Column`, `TableConfig`, `ResolvedTableConfig`, `Language`, `PaginationLanguage`, `ButtonLanguage`, `ButtonConfig`, `TableClassNames`, `TableStyles`, `TableSlot`, `TableIcons`, `TableTheme`, `TableDensity`, `PerRecord`, `ExtraButton`, `TableChangeEvent`, `PageChangeEvent`, `SortState`, `SortOrder`, `PaginationType`, `Align`, `DataRecord`. The resolved `defaultConfig` object is exported too.
 
 ## Props
 
-| Name           | Type                                                     | Default                                | Description                                                                                                                                                                                                                                     |
-| -------------- | -------------------------------------------------------- | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| id             | String                                                   | `"as-react-datatable"`                 | Identifier of the `<table>`; the container and body get `<id>-container` / `<id>-table-body`                                                                                                                                                    |
-| className      | String                                                   | `"table table-bordered table-striped"` | Class of the `<table>` element                                                                                                                                                                                                                  |
-| tHeadClassName | String                                                   | `""`                                   | Class of the `<thead>` element                                                                                                                                                                                                                  |
-| columns        | `Column[]`                                               | `[]`                                   | Column configuration, see [Columns](#columns)                                                                                                                                                                                                   |
-| records        | `Object[]`                                               | `[]`                                   | Table records                                                                                                                                                                                                                                   |
-| config         | `TableConfig`                                            |                                        | Table configuration, see [Options](#options)                                                                                                                                                                                                    |
-| dynamic        | Boolean                                                  | `false`                                | Server-side mode: `records` are rendered as-is and `total_record` drives pagination                                                                                                                                                             |
-| total_record   | Number                                                   | `0`                                    | Total number of records on the server (used when `dynamic` is true)                                                                                                                                                                             |
-| loading        | Boolean                                                  | `false`                                | Shows `language.loading_text` instead of the rows, e.g. while fetching from the server                                                                                                                                                          |
-| extraButtons   | `ExtraButton[]`                                          |                                        | Custom buttons rendered after the export buttons. Each item: `{ className?, title?, children?, onClick?(event), onDoubleClick?(event) }`. Shown only when `config.button.extra` is `true`                                                       |
-| onChange       | `(data: TableChangeEvent) => void`                       |                                        | Called on every table action (filter, page size, sort, page change) with the **new** state: `{ filter_value, page_number, page_size, sort_order }`, where `sort_order` is `{ column, order }` or `false`                                        |
-| onPageChange   | `(data: PageChangeEvent) => void`                        |                                        | Called after navigating to a different page with `{ previous_page, current_page }`                                                                                                                                                              |
-| onRowClicked   | `(event, record, rowIndex) => void`                      |                                        | Called when a row is clicked. `rowIndex` is the record's index in the `records` prop (not its visible position)                                                                                                                                 |
-| onSort         | `(column: string, records: Object[], order) => Object[]` |                                        | Custom sort for client-side mode. Receives the sort column key, the records and `"asc"`/`"desc"`, and must return the sorted array. Replaces the built-in sort (which compares numeric strings as numbers and other strings case-insensitively) |
+| Name           | Type                                                     | Default                | Description                                                                                                                                                                                                                                     |
+| -------------- | -------------------------------------------------------- | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| id             | String                                                   | `"as-react-datatable"` | Identifier of the `<table>`; the container and body get `<id>-container` / `<id>-table-body`                                                                                                                                                    |
+| className      | String                                                   |                        | Extra class of the `<table>` element, appended to its `asrt-table` BEM classes (`asrt-table--bordered` / `--striped` / `--hover` come from `config`)                                                                                            |
+| tHeadClassName | String                                                   | `""`                   | Class of the `<thead>` element                                                                                                                                                                                                                  |
+| columns        | `Column[]`                                               | `[]`                   | Column configuration, see [Columns](#columns)                                                                                                                                                                                                   |
+| records        | `Object[]`                                               | `[]`                   | Table records                                                                                                                                                                                                                                   |
+| config         | `TableConfig`                                            |                        | Table configuration, see [Options](#options)                                                                                                                                                                                                    |
+| dynamic        | Boolean                                                  | `false`                | Server-side mode: `records` are rendered as-is and `total_record` drives pagination                                                                                                                                                             |
+| total_record   | Number                                                   | `0`                    | Total number of records on the server (used when `dynamic` is true)                                                                                                                                                                             |
+| loading        | Boolean                                                  | `false`                | Shows `language.loading_text` instead of the rows, e.g. while fetching from the server                                                                                                                                                          |
+| extraButtons   | `ExtraButton[]`                                          |                        | Custom buttons rendered after the export buttons. Each item: `{ className?, title?, children?, onClick?(event), onDoubleClick?(event) }`. Shown only when `config.button.extra` is `true`                                                       |
+| onChange       | `(data: TableChangeEvent) => void`                       |                        | Called on every table action (filter, page size, sort, page change) with the **new** state: `{ filter_value, page_number, page_size, sort_order }`, where `sort_order` is `{ column, order }` or `false`                                        |
+| onPageChange   | `(data: PageChangeEvent) => void`                        |                        | Called after navigating to a different page with `{ previous_page, current_page }`                                                                                                                                                              |
+| onRowClicked   | `(event, record, rowIndex) => void`                      |                        | Called when a row is clicked. `rowIndex` is the record's index in the `records` prop (not its visible position)                                                                                                                                 |
+| onSort         | `(column: string, records: Object[], order) => Object[]` |                        | Custom sort for client-side mode. Receives the sort column key, the records and `"asc"`/`"desc"`, and must return the sorted array. Replaces the built-in sort (which compares numeric strings as numbers and other strings case-insensitively) |
+| classNames     | `TableClassNames`                                        | `{}`                   | Extra classes per table part, see [`classNames` and `styles`](#classnames-and-styles)                                                                                                                                                           |
+| styles         | `TableStyles`                                            | `{}`                   | Inline styles per table part                                                                                                                                                                                                                    |
+| unstyled       | Boolean                                                  | `false`                | Render the BEM classes with no theme applied: the root gets `asrt-unstyled` instead of `asrt`, so `styles.css` does not match                                                                                                                   |
+| icons          | `Partial<TableIcons>`                                    |                        | Replace the export, sort and pagination icons                                                                                                                                                                                                   |
+| rowClassName   | String \| `(record, index) => string`                    |                        | Class of each body row                                                                                                                                                                                                                          |
+| rowStyle       | Object \| `(record, index) => CSSProperties`             |                        | Inline style of each body row                                                                                                                                                                                                                   |
+| renderEmpty    | `() => ReactNode`                                        |                        | Replaces the "no rows" content (`language.no_data_text`)                                                                                                                                                                                        |
+| renderLoading  | `() => ReactNode`                                        |                        | Replaces the loading content (spinner + `language.loading_text`)                                                                                                                                                                                |
 
 ## Options
 
-Pass these in the `config` prop. All are optional. `button`, `language` and `language.pagination` are deep-merged with the defaults, so you can override a single key.
+Pass these in the `config` prop. All are optional. `button`, `language`, `language.pagination` and `language.button` are deep-merged with the defaults, so you can override a single key.
 
 | Name             | Type                           | Default                                                    | Description                                                                                      |
 | ---------------- | ------------------------------ | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
@@ -282,6 +483,12 @@ Pass these in the `config` prop. All are optional. `button`, `language` and `lan
 | show_last        | Boolean                        | `true`                                                     | Show the "Last" button (basic pagination)                                                        |
 | show_length_menu | Boolean                        | `true`                                                     | Show the page-size menu                                                                          |
 | show_pagination  | Boolean                        | `true`                                                     | Show the pagination                                                                              |
+| theme            | String                         | `"light"`                                                  | Bundled theme palette: `"light"`, `"dark"` or `"auto"` (root modifier `asrt--theme-*`)           |
+| density          | String                         | `"normal"`                                                 | `"compact"`, `"normal"` or `"comfortable"` (root modifier `asrt--density-*`)                     |
+| striped          | Boolean                        | `true`                                                     | Striped rows (`asrt-table--striped`)                                                             |
+| bordered         | Boolean                        | `true`                                                     | Vertical cell borders (`asrt-table--bordered`)                                                   |
+| hover            | Boolean                        | `true`                                                     | Row hover highlight (`asrt-table--hover`)                                                        |
+| sticky_header    | Boolean                        | `false`                                                    | Keep the header visible while the table scrolls (root modifier `asrt--sticky`)                   |
 
 ### Language
 
@@ -293,6 +500,7 @@ Pass these in the `config` prop. All are optional. `button`, `language` and `lan
 | pagination   | `{ first: "First", previous: "Previous", next: "Next", last: "Last" }` | Pagination button labels                                       |
 | no_data_text | `"No rows found"`                                                      | Shown when there are no rows                                   |
 | loading_text | `"Loading..."`                                                         | Shown while `loading` is true                                  |
+| button       | `{ excel: "Export to Excel", csv: "Export to CSV", print: "Print" }`   | Titles and accessible labels of the export buttons             |
 
 ```ts
 const config: TableConfig = {
@@ -305,19 +513,47 @@ const config: TableConfig = {
 
 ## Columns
 
-| Name            | Type                                  | Default | Description                                                                                                                                                                            |
-| --------------- | ------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| key             | String                                |         | Record property displayed in the cell; also the sort and filter key                                                                                                                    |
-| text            | String                                |         | Header text                                                                                                                                                                            |
-| sortable        | Boolean                               | `false` | Whether clicking (or pressing Enter/Space on) the header sorts by this column                                                                                                          |
-| align           | String                                |         | Header alignment, applied as a `text-<align>` class (e.g. `left`, `center`, `right`)                                                                                                   |
-| width           | String \| Number                      |         | Header cell width; numbers are pixels, strings are used as-is (e.g. `"30%"`)                                                                                                           |
-| className       | String                                |         | Class of the body cells (use `TrOnlyClassName` for the header)                                                                                                                         |
-| TrOnlyClassName | String                                |         | Class of the header cell only; does not inherit `className`                                                                                                                            |
-| cell            | `(record, index) => ReactNode`        |         | Custom cell renderer (any JSX). `index` is the record's index in the `records` prop                                                                                                    |
-| exportValue     | `(record, index) => string \| number` |         | Plain value used by Excel/CSV/print export. Without it, export uses a string/number `cell` result (HTML stripped), otherwise `record[key]`. JSX is never exported as `[object Object]` |
+| Name            | Type                                         | Default | Description                                                                                                                                                                            |
+| --------------- | -------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| key             | String                                       |         | Record property displayed in the cell; also the sort and filter key                                                                                                                    |
+| text            | String                                       |         | Header text                                                                                                                                                                            |
+| sortable        | Boolean                                      | `false` | Whether clicking (or pressing Enter/Space on) the header sorts by this column                                                                                                          |
+| align           | String                                       |         | Alignment of the header and body cells (`left`, `center`, `right`), applied as `--align-<align>` modifiers on `asrt-table__header-cell` / `asrt-table__cell`                           |
+| width           | String \| Number                             |         | Header cell width; numbers are pixels, strings are used as-is (e.g. `"30%"`)                                                                                                           |
+| className       | String \| `(record, index) => string`        |         | Class of the body cells (use `headerClassName` for the header)                                                                                                                         |
+| style           | Object \| `(record, index) => CSSProperties` |         | Inline style of the body cells                                                                                                                                                         |
+| headerClassName | String                                       |         | Class of the header cell only                                                                                                                                                          |
+| headerStyle     | Object                                       |         | Inline style of the header cell (merged after `width`)                                                                                                                                 |
+| TrOnlyClassName | String                                       |         | Legacy alias of `headerClassName` (both are applied)                                                                                                                                   |
+| cell            | `(record, index) => ReactNode`               |         | Custom cell renderer (any JSX). `index` is the record's index in the `records` prop                                                                                                    |
+| exportValue     | `(record, index) => string \| number`        |         | Plain value used by Excel/CSV/print export. Without it, export uses a string/number `cell` result (HTML stripped), otherwise `record[key]`. JSX is never exported as `[object Object]` |
 
 Exports include all sorted and filtered records (not only the current page).
+
+## Upgrading to 2.0 (markup and styling changes)
+
+- **BEM class names only.** 2.0 no longer emits Bootstrap classes; import `styles.css` for the default look. Every element has a BEM class instead (see [Class names (BEM)](#class-names-bem)), and the old `asrt-*` / legacy hooks were renamed:
+
+  | 1.x                                                              | 2.0                                                                     |
+  | ---------------------------------------------------------------- | ----------------------------------------------------------------------- |
+  | `.as-react-table` root, `data-theme` / `data-density` attributes | `.asrt` with `asrt--theme-*` / `asrt--density-*` modifiers              |
+  | `asrt-sticky`                                                    | `asrt--sticky`                                                          |
+  | `table-head` toolbar                                             | `asrt-toolbar` (`__start`, `__end`)                                     |
+  | `table_filter`, search input                                     | `asrt-filter`, `asrt-filter__input`                                     |
+  | `table_tools`, `buttons-excel` / `buttons-csv` / `buttons-print` | `asrt-export`, `asrt-export__button--excel` / `--csv` / `--print`       |
+  | `table-body` wrapper                                             | `asrt__scroller`                                                        |
+  | `table` + flag classes on `<table>`                              | `asrt-table` + `--bordered` / `--striped` / `--hover`                   |
+  | `sortable`, `asc`, `desc` on `<th>`                              | `asrt-table__header-cell--sortable` / `--sorted-asc` / `--sorted-desc`  |
+  | `table-foot`                                                     | `asrt-footer` (`__start`, `__end`, `__nav`)                             |
+  | `page-item active` / `disabled`, `page-link`                     | `asrt-pagination__item--active` / `--disabled`, `asrt-pagination__link` |
+
+- **Stylesheet.** `styles.css` is a complete theme, split into one file per component. Global `--asrt-*` tokens keep their names; the part-specific ones became component tokens (`--asrt-page-size-width` → `--asrt-length-menu-select-width`, `--asrt-sort-indicator-color` → `--asrt-table-sort-color`, `--asrt-sort-indicator-inactive-opacity` → `--asrt-table-sort-inactive-opacity`, `--asrt-loading-bg` → `--asrt-table-loading-bg`; `--asrt-addon-bg` was removed).
+- **`className`** is appended to the `<table>` BEM classes instead of replacing a default.
+- **Icons.** Export buttons render inline SVGs instead of Font Awesome `<i class="fa ...">` tags. Sort indicators are a `<span class="asrt-table__sort-icon">` inside sortable headers instead of a CSS `::after`.
+- **Export buttons.** The print button is titled "Print" (was "Export to PDF"). Titles come from `language.button`; `aria-controls="configuration_tbl"` was removed.
+- **Info text** is wrapped in `<span class="asrt-info">`, and ellipsis pagination items are marked disabled.
+- **`column.align`** now also aligns body cells.
+- **Loading / empty rows** use classes instead of the deprecated `align="center"` attribute.
 
 ## Development
 
@@ -328,7 +564,7 @@ Requires Node.js >= 18.
 | `npm run build`     | Build ESM, CJS and type declarations into `dist/` with tsup  |
 | `npm run dev`       | Build in watch mode                                          |
 | `npm run typecheck` | Type-check with `tsc --noEmit`                               |
-| `npm run lint`      | Lint with ESLint (`lint:fix` to auto-fix)                    |
+| `npm run lint`      | Lint with ESLint and Stylelint (`lint:fix` to auto-fix)      |
 | `npm run format`    | Format with Prettier (`format:check` to verify)              |
 | `npm test`          | Run the test suite once with Vitest (`test:watch` to watch)  |
 | `npm run coverage`  | Run the tests with coverage                                  |

@@ -1,6 +1,9 @@
 import { useMemo } from 'react';
 import { resolveConfig } from './config/defaultConfig';
 import { TableBody, TableFooter, TableHead, TableHeader } from './components';
+import { bem } from './components/bem';
+import { cx } from './components/cx';
+import { StylingContext, type StylingValue } from './components/styling';
 import { getPageItems } from './components/pagination/getPageItems';
 import { useExport } from './hooks/useExport';
 import { useTableData } from './hooks/useTableData';
@@ -9,10 +12,14 @@ import type { DataRecord, ReactDatatableProps } from './types';
 import { formatInfo, splitLengthMenu } from './utils/format';
 
 const EMPTY: never[] = [];
+const NO_SLOTS = {};
+
+const root = bem('asrt');
+const table = bem('asrt-table');
 
 export function ReactDatatable<R extends DataRecord = DataRecord>({
   id = 'as-react-datatable',
-  className = 'table table-bordered table-striped',
+  className,
   tHeadClassName = '',
   columns = EMPTY,
   records = EMPTY,
@@ -25,8 +32,20 @@ export function ReactDatatable<R extends DataRecord = DataRecord>({
   onPageChange,
   onRowClicked,
   onSort,
+  classNames = NO_SLOTS,
+  styles = NO_SLOTS,
+  unstyled = false,
+  icons = NO_SLOTS,
+  rowClassName,
+  rowStyle,
+  renderEmpty,
+  renderLoading,
 }: ReactDatatableProps<R>) {
   const config = useMemo(() => resolveConfig(userConfig), [userConfig]);
+  const styling = useMemo<StylingValue>(
+    () => ({ unstyled, classNames, styles, icons }),
+    [unstyled, classNames, styles, icons],
+  );
   const { state, actions } = useTableState(config, { onChange, onPageChange });
 
   const data = useTableData({
@@ -65,6 +84,28 @@ export function ReactDatatable<R extends DataRecord = DataRecord>({
     total: data.total,
   });
 
+  // Every theme rule is scoped to `.asrt`; unstyled tables render `asrt-unstyled` instead.
+  const rootClass = cx(
+    unstyled
+      ? 'asrt-unstyled'
+      : root(null, [
+          `theme-${config.theme}`,
+          `density-${config.density}`,
+          config.sticky_header && 'sticky',
+        ]),
+    classNames.root,
+  );
+  const scrollerClass = cx(root('scroller'), classNames.tableWrapper);
+  const tableClass = cx(
+    className,
+    table(null, [
+      config.bordered && 'bordered',
+      config.striped && 'striped',
+      config.hover && 'hover',
+    ]),
+    classNames.table,
+  );
+
   const goPrevious = () => {
     actions.goToPage(page - 1, pages);
   };
@@ -73,34 +114,38 @@ export function ReactDatatable<R extends DataRecord = DataRecord>({
   };
 
   return (
-    <div className="as-react-table" id={id ? `${id}-container` : ''}>
-      <TableHeader
-        id={id}
-        config={config}
-        lengthMenu={{
-          before: menuBefore,
-          after: menuAfter,
-          hasMenu,
-          options: config.length_menu,
-          pageSize: state.pageSize,
-          allValue: dynamic ? total_record : records.length,
-          onChange: actions.setPageSize,
-        }}
-        filter={{
-          placeholder: config.language.filter,
-          value: state.filter,
-          onChange: actions.setFilter,
-        }}
-        exportButtons={{
-          extraButtons,
-          onExcel: exporter.exportExcel,
-          onCsv: exporter.exportCsv,
-          onPrint: exporter.exportPrint,
-        }}
-      />
-      <div className="row table-body asrt-table-body" id={id ? `${id}-table-body` : ''}>
-        <div className="col-md-12">
-          <table className={className} id={id}>
+    <StylingContext.Provider value={styling}>
+      <div className={rootClass} style={styles.root} id={id ? `${id}-container` : ''}>
+        <TableHeader
+          id={id}
+          config={config}
+          lengthMenu={{
+            before: menuBefore,
+            after: menuAfter,
+            hasMenu,
+            options: config.length_menu,
+            pageSize: state.pageSize,
+            allValue: dynamic ? total_record : records.length,
+            onChange: actions.setPageSize,
+          }}
+          filter={{
+            placeholder: config.language.filter,
+            value: state.filter,
+            onChange: actions.setFilter,
+          }}
+          exportButtons={{
+            extraButtons,
+            onExcel: exporter.exportExcel,
+            onCsv: exporter.exportCsv,
+            onPrint: exporter.exportPrint,
+          }}
+        />
+        <div
+          className={scrollerClass}
+          style={styles.tableWrapper}
+          id={id ? `${id}-table-body` : ''}
+        >
+          <table className={tableClass} style={styles.table} id={id}>
             <TableHead
               columns={columns}
               sort={state.sort}
@@ -118,49 +163,53 @@ export function ReactDatatable<R extends DataRecord = DataRecord>({
               loadingText={config.language.loading_text}
               noDataText={config.language.no_data_text}
               onRowClicked={onRowClicked}
+              rowClassName={rowClassName}
+              rowStyle={rowStyle}
+              renderEmpty={renderEmpty}
+              renderLoading={renderLoading}
             />
           </table>
         </div>
+        <TableFooter
+          id={id}
+          config={config}
+          info={info}
+          basic={{
+            language: config.language.pagination,
+            showFirst: config.show_first,
+            showLast: config.show_last,
+            isFirst,
+            isLast,
+            pageNumber: page,
+            inputValue: state.tempPage ?? page,
+            onFirst: () => {
+              actions.goToPage(1, pages);
+            },
+            onPrevious: goPrevious,
+            onNext: goNext,
+            onLast: () => {
+              actions.goToPage(pages, pages);
+            },
+            onInputChange: actions.setTempPage,
+            onInputCommit: (value) => {
+              actions.commitTempPage(value, pages);
+            },
+          }}
+          advance={{
+            items: getPageItems(page, pages),
+            pageNumber: page,
+            isFirst,
+            isLast,
+            language: config.language.pagination,
+            onPrevious: goPrevious,
+            onNext: goNext,
+            onGoTo: (target) => {
+              actions.goToPage(target, pages);
+            },
+          }}
+        />
       </div>
-      <TableFooter
-        id={id}
-        config={config}
-        info={info}
-        basic={{
-          language: config.language.pagination,
-          showFirst: config.show_first,
-          showLast: config.show_last,
-          isFirst,
-          isLast,
-          pageNumber: page,
-          inputValue: state.tempPage ?? page,
-          onFirst: () => {
-            actions.goToPage(1, pages);
-          },
-          onPrevious: goPrevious,
-          onNext: goNext,
-          onLast: () => {
-            actions.goToPage(pages, pages);
-          },
-          onInputChange: actions.setTempPage,
-          onInputCommit: (value) => {
-            actions.commitTempPage(value, pages);
-          },
-        }}
-        advance={{
-          items: getPageItems(page, pages),
-          pageNumber: page,
-          isFirst,
-          isLast,
-          language: config.language.pagination,
-          onPrevious: goPrevious,
-          onNext: goNext,
-          onGoTo: (target) => {
-            actions.goToPage(target, pages);
-          },
-        }}
-      />
-    </div>
+    </StylingContext.Provider>
   );
 }
 
