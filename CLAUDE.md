@@ -28,7 +28,7 @@ npx vitest run src/utils/sort.test.ts          # single test file
 npx vitest run -t "onChange receives the new"  # tests whose name matches
 ```
 
-Node >= 18. CI (`.github/workflows/ci.yml`) runs typecheck, lint, format:check, tests with coverage, build and `npm pack --dry-run` on Node 20 and 22, and deploys Storybook to gh-pages on pushes to `master`. Run the same gates locally before calling work done.
+Node >= 18. CI (`.github/workflows/ci.yml`) runs typecheck, lint, format:check, tests with coverage, build and `npm pack --dry-run` on Node 20 and 22, and deploys Storybook to gh-pages on pushes to `master`. `.github/workflows/release.yml` publishes to npm when a GitHub Release is published (see Build and publish). Run the same gates locally before calling work done.
 
 ## Architecture
 
@@ -59,4 +59,5 @@ Behavior changes should update the characterization tests deliberately, not inci
 - `tsup.config.ts`: single entry `src/index.ts`, ESM (`dist/index.js`) + CJS (`dist/index.cjs`) with `.d.ts`/`.d.cts`, target es2019, React externalized, uses `tsconfig.build.json`. `onSuccess` runs PostCSS on `src/styles/index.css` and writes one bundled `dist/styles.css` (targets from `browserslist` in package.json). `postcss.config.js` holds the same plugins for Storybook.
 - `package.json` `exports` maps `.` (import/require with their own types), `./styles.css` and `./package.json`; `sideEffects` is `["*.css"]`; only `dist` is published.
 - `prepublishOnly` runs typecheck, lint, test and build.
+- Releases: bump `version` in `package.json`, then publish a GitHub Release tagged `vX.Y.Z` (matching the version). `release.yml` fails on a tag/version mismatch or when the release's "pre-release" flag disagrees with the version, reruns the CI gates and runs `npm publish` via npm trusted publishing (OIDC, no token; provenance is automatic). Versions with a `-` suffix (`2.1.0-beta.1`) go to the `next` dist-tag, others to `latest`. The trusted publisher is configured on npmjs.com for workflow `release.yml`; renaming the file breaks publishing.
 - Stories (`src/**/*.stories.tsx`) are excluded from coverage and from the build entry.

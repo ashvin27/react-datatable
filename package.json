@@ -26,6 +26,9 @@
   "sideEffects": [
     "*.css"
   ],
+  "publishConfig": {
+    "access": "public"
+  },
   "author": {
     "name": "Ashvin Patel",
     "email": "patelash212@gmail.com",
